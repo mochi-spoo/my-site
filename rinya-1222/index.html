@@ -162,7 +162,7 @@ button{font:inherit;color:inherit}
 /* ===== 素材設定 =====
    放到黑曜石堡壘時，把 BASE 改成圖片在 R2 的資料夾，例如：
    const BASE='https://img.obsidianfirelight.com/rinya-1222/'; */
-const BASE='https://img.obsidianfirelight.com/rinya-1222/';
+const BASE='img/';
 const BG={title:'bg-title',kitchen:'bg-kitchen',study:'bg-study',stairs:'bg-stairs',roof:'bg-roof',roofLit:'bg-roof-lit',town:'bg-town'};
 const RIN={normal:'rin-normal',work:'rin-work',look:'rin-look',smile:'rin-smile',tease:'rin-tease',shy:'rin-shy',eyes:'rin-eyes',coat:'rin-coat',stunned:'rin-stunned',laugh:'rin-laugh'};
 const NOA={smile:'noa-smile',sly:'noa-sly',pout:'noa-pout',shy:'noa-shy',surprise:'noa-surprise',soft:'noa-soft',moved:'noa-moved',proud:'noa-proud'};
@@ -321,7 +321,7 @@ const eggs={
 };
 function act1(){
   setBg('study');setScene('study');face('work');setMode('');
-  say(['晚上，書房的燈還亮著。','凜夜低著頭，筆沒停過。',['諾雅','soft','（觀星台上的茶已經倒好了。得趁茶還沒涼，把他帶上樓。）']],menu1);
+  say(['晚上，書房的燈還亮著。',()=>{face('work');rin(true)},'凜夜低著頭，筆沒停過。',['諾雅','soft','（觀星台上的茶已經倒好了。得趁茶還沒涼，把他帶上樓。）']],menu1);
 }
 function menu1(){
   if(seen.size===3){say([['諾雅','smile','（……好，該上樓了。）']],act2);return}
