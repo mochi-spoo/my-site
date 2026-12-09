@@ -160,9 +160,12 @@ button{font:inherit;color:inherit}
 <script>
 {
 /* ===== 素材設定 =====
-   放到黑曜石堡壘時，把 BASE 改成圖片在 R2 的資料夾，例如：
-   const BASE='https://img.obsidianfirelight.com/rinya-1222/'; */
-const BASE='img/';
+   BASE：圖片在 R2 的資料夾（檔名要跟原本一樣，例如 bg-title.webp）。
+   URLS：如果圖片是用網站的「圖片上傳」頁傳的，檔名會被加上日期，
+         請在上傳頁按「複製全部網址」，把結果整段貼在下面兩個 ` 中間，遊戲會自己對上。 */
+const BASE='https://img.obsidianfirelight.com/rinya-1222/';
+const URLS=`
+`;
 const BG={title:'bg-title',kitchen:'bg-kitchen',study:'bg-study',stairs:'bg-stairs',roof:'bg-roof',roofLit:'bg-roof-lit',town:'bg-town'};
 const RIN={normal:'rin-normal',work:'rin-work',look:'rin-look',smile:'rin-smile',tease:'rin-tease',shy:'rin-shy',eyes:'rin-eyes',coat:'rin-coat',stunned:'rin-stunned',laugh:'rin-laugh'};
 const NOA={smile:'noa-smile',sly:'noa-sly',pout:'noa-pout',shy:'noa-shy',surprise:'noa-surprise',soft:'noa-soft',moved:'noa-moved',proud:'noa-proud'};
@@ -185,7 +188,10 @@ const MOM=[
 ];
 /* ===================== */
 
-const U=n=>(window.ART_DATA&&window.ART_DATA[n])||BASE+n+'.webp';
+const MAP={};
+for(const line of URLS.split(/\n+/)){const u=line.split('|')[0].trim();if(!/^https?:\/\//.test(u))continue;
+  const m=(u.split('?')[0].split('/').pop()||'').match(/^(.+?)(?:-\d{8}-\d{6}(?:-\d+)?)?\.(?:webp|png|jpe?g)$/i);if(m)MAP[m[1].toLowerCase()]=u}
+const U=n=>(window.ART_DATA&&window.ART_DATA[n])||MAP[n]||BASE+n+'.webp';
 const $=s=>document.querySelector(s);
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const css=document.documentElement.style;
