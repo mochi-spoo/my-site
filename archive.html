@@ -63,7 +63,7 @@ a.ib{text-decoration:none;color:inherit}
 .mb .q{color:var(--q);font-weight:500}
 .mb hr{border:none;border-top:1px dashed var(--line);margin:1em 0}
 mark{background:#ffe27a;color:#2e2a26;border-radius:3px}
-.chap{font-size:20px;margin:28px 4px 6px;padding-bottom:6px;border-bottom:2px solid var(--accent);color:var(--accent)}
+.chap{font-size:20px;font-weight:700;margin:28px 4px 6px;padding-bottom:6px;border-bottom:2px solid var(--accent);color:var(--accent)}
 .chapbtn{border:none;background:none;padding:0;font:inherit;color:inherit;text-align:left}
 .chap .badge{font-size:12px;font-weight:400}
 .badge.st-todo{color:var(--muted)}.badge.st-doing{color:#b5651d;border-color:#b5651d}.badge.st-done{color:#2e8b57;border-color:#2e8b57}
@@ -76,6 +76,27 @@ mark{background:#ffe27a;color:#2e2a26;border-radius:3px}
 .seg span{display:block;padding:9px 4px;font-size:14px;background:var(--card)}
 .seg input:checked+span{background:var(--accent);color:#fff}
 .field input[type=text]{min-width:0}
+.sentinel{text-align:center;color:var(--muted);font-size:13px;padding:16px 0}
+html{overflow-anchor:none}
+.tools{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;padding-top:8px;border-top:1px dashed var(--line)}
+.tools button{border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:7px 11px;font-size:13px}
+.tools .t-del{color:var(--del)}
+.editing .mb[data-act=edit]{cursor:text;border-radius:8px;margin:-4px;padding:4px}
+.editing .mb[data-act=edit]:active{background:var(--accent-soft)}
+.selbox{display:inline-flex;align-items:center}
+.selbox input{width:22px;height:22px;accent-color:var(--accent);margin:0}
+.msg.sel{outline:2px solid var(--accent)}
+.stub{border:1px dashed var(--line);border-radius:12px;padding:6px 12px;margin:8px 0;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.chapform{display:flex;gap:6px;margin:22px 0 6px}
+.chapform input{flex:1;min-width:0;border:2px solid var(--accent);border-radius:10px;padding:9px;font-size:16px;background:var(--card)}
+.chapbadges{margin-top:4px}
+button.badge{background:none;font:inherit;font-size:12px;padding:3px 9px;cursor:pointer;border-radius:8px}
+.badge.b18.off{opacity:.4;color:var(--muted);border-color:var(--line)}
+textarea.edit{min-height:120px;resize:none;overflow:hidden;font-size:16px}
+.edit-actions{margin-top:8px;align-items:center}
+#selbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;flex-wrap:wrap;box-shadow:0 -4px 14px rgba(0,0,0,.1)}
+#selbar[hidden],#pos[hidden]{display:none}
+#pos{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:25;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 15px;font-size:13px;box-shadow:0 3px 12px rgba(0,0,0,.15)}
 .pager{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0}
 .pager select{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px}
 textarea.edit{width:100%;min-height:240px;border:1px solid var(--accent);border-radius:10px;padding:10px;background:var(--bg);font-size:16px;line-height:1.7}
@@ -96,7 +117,7 @@ textarea.edit{width:100%;min-height:240px;border:1px solid var(--accent);border-
 .progress{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:12px 0}
 .progress>div{height:100%;width:0;background:var(--accent);transition:width .2s}
 .res{display:block;width:100%;text-align:left;border:none;border-bottom:1px solid var(--line);background:none;padding:10px 4px;font-size:14px;line-height:1.6}
-#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:60;max-width:90vw}
+#toast{position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:60;max-width:90vw}
 #toast.show{opacity:1}
 .fab{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:15;border:none;background:var(--accent);color:#fff;width:48px;height:48px;border-radius:50%;font-size:20px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 </style>
@@ -106,6 +127,8 @@ textarea.edit{width:100%;min-height:240px;border:1px solid var(--accent);border-
 <main class="wrap" id="view"></main>
 <div class="modal hidden" id="modal"><div class="sheet" id="sheet"></div></div>
 <div id="toast"></div>
+<button id="pos" hidden></button>
+<div id="selbar" hidden></div>
 <input type="file" id="fileTxt" accept=".txt,text/plain" multiple hidden>
 <input type="file" id="fileJson" accept=".json,application/json" hidden>
 
@@ -196,7 +219,7 @@ async function insertBatch(storyId, arr){
   var tx = db.transaction(['msgs', 'texts'], 'readwrite');
   var ms = tx.objectStore('msgs'), ts = tx.objectStore('texts');
   arr.forEach(function(m){
-    var r = ms.add({storyId:storyId, idx:m.idx, time:m.time, speaker:m.speaker, del:m.del || 0, chap:m.chap || '', cm:m.cm || null, len:m.text.length, edited:m.edited || 0, k:m.k || (m.time + '|' + m.speaker + '|' + m.text.length)});
+    var r = ms.add({storyId:storyId, idx:m.idx, time:m.time, speaker:m.speaker, del:m.del || 0, chap:m.chap || '', cm:m.cm || null, merged:m.merged || 0, len:m.text.length, edited:m.edited || 0, k:m.k || (m.time + '|' + m.speaker + '|' + m.text.length)});
     r.onsuccess = function(){ ts.put({id:r.result, storyId:storyId, text:m.text}); };
   });
   await done(tx);
@@ -298,7 +321,7 @@ function cleanForExport(text, stripStar){
 }
 
 /* ================= 狀態 ================= */
-var S = {story:null, light:[], visible:[], page:0, highlight:'', showUser:false, showDel:false};
+var S = {raw:{}, sel:{}, story:null, light:[], visible:[], page:0, highlight:'', showUser:false, showDel:false};
 var PS = 20;
 var FS = [15, 17, 19, 21];
 function applyFont(){ document.documentElement.style.setProperty('--fs', FS[lsGet('fsIdx', 1)] + 'px'); }
@@ -325,7 +348,7 @@ async function refreshStats(){
 
 /* ================= 首頁 ================= */
 async function showHome(){
-  S.story = null; S.light = []; S.visible = [];
+  S.story = null; S.light = []; S.visible = []; S.sel = {}; $('#pos').hidden = true; $('#selbar').hidden = true; if (io) io.disconnect(); window.scrollTo(0, 0);
   $('#top').innerHTML = '<div class="bar"><h1>📚 劇情歸檔室</h1><a class="ib navl" href="editor.html">✎ 小幫手</a><a class="ib navl" href="./">回網站</a><button class="ib" id="hMore" aria-label="更多">⋯</button></div>';
   var list = await getStories();
   var html = '';
@@ -452,26 +475,28 @@ $('#fileJson').addEventListener('change', async function(){
 });
 
 /* ================= 劇情閱讀 / 整理頁 ================= */
-async function openStory(id, keepPage){
+async function openStory(id){
   var st = (await getStories()).filter(function(s){ return s.id === id; })[0];
   if (!st) return showHome();
   S.story = st;
   var pref = lsGet('pref_' + id, {});
-  S.showUser = !!pref.showUser; S.showDel = false; S.highlight = '';
+  S.showUser = !!pref.showUser; S.edit = !!pref.edit; S.showDel = false; S.highlight = ''; S.sel = {}; S.range = false; S.lastSel = null;
   $('#view').innerHTML = '<p class="muted" style="text-align:center;padding:40px">載入中…</p>';
   S.light = await loadLight(id);
   computeVisible();
-  S.page = keepPage ? Math.min(lsGet('page_' + id, 0), lastPage()) : Math.min(lsGet('page_' + id, 0), lastPage());
-  renderTop();
-  await renderPage();
+  renderTop(); updateSelBar();
+  var saved = lsGet('pos_' + id, null);
+  if (saved && findLight(saved)) await jumpTo(saved, true); else await resetTo(0);
 }
+function savePref(){ lsSet('pref_' + S.story.id, {showUser:S.showUser, edit:S.edit}); }
 function lastPage(){ return Math.max(0, Math.ceil(S.visible.length / PS) - 1); }
 function renderTop(){
   var st = S.story, nUser = 0, nDel = 0;
-  S.light.forEach(function(m){ if (m.del) nDel++; else if (roleOf(st, m.speaker) === 'user') nUser++; });
+  S.light.forEach(function(m){ if (m.del) { if (!m.merged) nDel++; } else if (roleOf(st, m.speaker) === 'user') nUser++; });
   $('#top').innerHTML = '<div class="bar"><button class="ib" id="tBack" aria-label="返回">‹</button><h1>' + esc(st.title || st.character) + '</h1>' +
     '<button class="ib" id="tSearch" aria-label="搜尋">🔍</button><button class="ib" id="tTools" aria-label="整理工具">🧹</button><button class="ib" id="tChap" aria-label="章節">☰</button><button class="ib" id="tSet" aria-label="設定">⚙︎</button></div>' +
-    '<div class="chips"><button class="chip' + (S.showUser ? ' on' : '') + '" id="cUser">我方訊息 ' + fmtNum(nUser) + (S.showUser ? '（顯示中）' : '（已隱藏）') + '</button>' +
+    '<div class="chips"><button class="chip' + (S.edit ? ' on' : '') + '" id="cEdit">✏️ 整理模式' + (S.edit ? '：開' : '') + '</button>' +
+    '<button class="chip' + (S.showUser ? ' on' : '') + '" id="cUser">我方訊息 ' + fmtNum(nUser) + (S.showUser ? '（顯示中）' : '（已隱藏）') + '</button>' +
     '<button class="chip' + (S.showDel ? ' on' : '') + '" id="cDel">回收區 ' + fmtNum(nDel) + '</button>' +
     '<button class="chip" id="cFont">字級 Aa</button>' +
     (S.highlight ? '<button class="chip on" id="cHl">標記「' + esc(S.highlight) + '」✕</button>' : '') + '</div>';
@@ -480,135 +505,338 @@ function renderTop(){
   $('#tChap').onclick = openChapters;
   $('#tSet').onclick = openSettings;
   $('#tTools').onclick = openTools;
-  $('#cUser').onclick = function(){ S.showUser = !S.showUser; lsSet('pref_' + st.id, {showUser:S.showUser}); keepPosition(); };
+  $('#cEdit').onclick = function(){
+    S.edit = !S.edit; savePref();
+    if (!S.edit) { S.sel = {}; S.range = false; }
+    renderTop(); updateSelBar(); rerenderLoaded();
+    if (S.edit) toast('點文字就能直接修改，會自動儲存');
+  };
+  $('#cUser').onclick = function(){ S.showUser = !S.showUser; savePref(); keepPosition(); };
   $('#cDel').onclick = function(){ S.showDel = !S.showDel; keepPosition(); };
   $('#cFont').onclick = function(){ lsSet('fsIdx', (lsGet('fsIdx', 1) + 1) % FS.length); applyFont(); };
-  var hl = $('#cHl'); if (hl) hl.onclick = function(){ S.highlight = ''; renderTop(); renderPage(true); };
+  var hl = $('#cHl'); if (hl) hl.onclick = function(){ S.highlight = ''; renderTop(); rerenderLoaded(); };
 }
-function keepPosition(){
-  var first = S.visible[S.page * PS];
-  computeVisible(); renderTop();
-  if (first) jumpTo(first.id, true); else { S.page = Math.min(S.page, lastPage()); renderPage(); }
+function currentId(){
+  var topH = $('#top').offsetHeight, els = document.querySelectorAll('#pages .msg');
+  for (var i = 0; i < els.length; i++) { var r = els[i].getBoundingClientRect(); if (r.bottom > topH + 10) return +els[i].id.slice(1); }
+  return null;
 }
-function pagerHtml(){
-  var lp = lastPage(), opts = '';
-  for (var p = 0; p <= lp; p++) opts += '<option value="' + p + '"' + (p === S.page ? ' selected' : '') + '>第 ' + (p + 1) + ' / ' + (lp + 1) + ' 頁</option>';
-  return '<div class="pager"><button class="btn sm" data-act="prev"' + (S.page <= 0 ? ' disabled' : '') + '>‹ 上一頁</button><select data-act="goto">' + opts + '</select><button class="btn sm" data-act="next"' + (S.page >= lp ? ' disabled' : '') + '>下一頁 ›</button></div>';
-}
-async function renderPage(keepScroll){
-  var st = S.story;
-  lsSet('page_' + st.id, S.page);
-  var slice = S.visible.slice(S.page * PS, (S.page + 1) * PS);
-  if (!slice.length) {
-    $('#view').innerHTML = '<div class="empty"><div class="big">🍃</div><p class="muted">這裡沒有可顯示的訊息。<br>試試打開上方的「我方訊息」或「回收區」。</p></div>';
-    return;
-  }
+function posOf(id){ for (var i = 0; i < S.visible.length; i++) if (S.visible[i].id === id) return i; return -1; }
+function keepPosition(){ var id = currentId(); computeVisible(); renderTop(); if (id) jumpTo(id, true); else resetTo(0); }
+
+/* ---- 連續捲動（最多同時保留 4 頁在畫面上，避免大檔案卡頓） ---- */
+var io = null, busy = false, MAXP = 4;
+async function sectionInner(p){
+  var slice = S.visible.slice(p * PS, (p + 1) * PS);
   var texts = await getTexts(slice.map(function(m){ return m.id; }));
-  var html = pagerHtml();
-  slice.forEach(function(m){ html += msgHtml(m, texts[m.id] || ''); });
-  html += pagerHtml();
-  var y = window.scrollY;
-  $('#view').innerHTML = html;
-  window.scrollTo(0, keepScroll ? y : 0);
+  slice.forEach(function(m){ S.raw[m.id] = texts[m.id] || ''; });
+  return slice.map(function(m){ return msgHtml(m, texts[m.id] || ''); }).join('');
 }
-function msgHtml(m, text){
+async function resetTo(p){
+  p = Math.max(0, Math.min(p, lastPage()));
+  S.lo = S.hi = S.page = p; S.raw = {};
+  if (!S.visible.length) {
+    $('#view').innerHTML = '<div class="empty"><div class="big">🍃</div><p class="muted">這裡沒有可顯示的訊息。<br>試試打開上方的「我方訊息」或「回收區」。</p></div>';
+    updatePos(); return;
+  }
+  var inner = await sectionInner(p);
+  $('#view').innerHTML = '<div id="sTop" class="sentinel"></div><div id="pages" class="' + (S.edit ? 'editing' : '') + '"><section class="pg" data-p="' + p + '">' + inner + '</section></div><div id="sBot" class="sentinel"></div>';
+  window.scrollTo(0, 0);
+  updateSentinels();
+  if (io) io.disconnect();
+  if ('IntersectionObserver' in window) {
+    io = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting) { if (e.target.id === 'sBot') loadNext(); else loadPrev(); } }); }, {rootMargin:'700px 0px'});
+    io.observe($('#sTop')); io.observe($('#sBot'));
+  }
+  updatePos();
+}
+function near(el){ if (!el) return false; var r = el.getBoundingClientRect(); return r.bottom > -700 && r.top < innerHeight + 700; }
+function newSection(p, inner){ var s = document.createElement('section'); s.className = 'pg'; s.dataset.p = p; s.innerHTML = inner; return s; }
+async function loadNext(){
+  if (busy || !$('#pages') || S.hi >= lastPage()) return;
+  busy = true;
+  try { var p = S.hi + 1, inner = await sectionInner(p); $('#pages').appendChild(newSection(p, inner)); S.hi = p; trim('top'); }
+  finally { busy = false; updateSentinels(); }
+  if (near($('#sBot'))) setTimeout(loadNext, 30);
+}
+async function loadPrev(){
+  if (busy || !$('#pages') || S.lo <= 0) return;
+  busy = true;
+  try {
+    var p = S.lo - 1, inner = await sectionInner(p), pages = $('#pages'), first = pages.firstElementChild, before = first.getBoundingClientRect().top;
+    pages.insertBefore(newSection(p, inner), first);
+    window.scrollBy(0, first.getBoundingClientRect().top - before);
+    S.lo = p; trim('bottom');
+  } finally { busy = false; updateSentinels(); }
+  if (near($('#sTop'))) setTimeout(loadPrev, 30);
+}
+function trim(side){
+  var pages = $('#pages');
+  while (S.hi - S.lo >= MAXP) {
+    if (side === 'top') {
+      var f = pages.firstElementChild, nx = f.nextElementSibling;
+      if (f.querySelector('textarea, .chapform input') || !nx) break;
+      var b = nx.getBoundingClientRect().top; f.remove(); window.scrollBy(0, nx.getBoundingClientRect().top - b); S.lo++;
+    } else {
+      var l = pages.lastElementChild;
+      if (l.querySelector('textarea, .chapform input')) break;
+      l.remove(); S.hi--;
+    }
+  }
+}
+function updateSentinels(){
+  var t = $('#sTop'), b = $('#sBot');
+  if (t) t.textContent = S.lo > 0 ? '往上捲載入前面…' : '— 故事開頭 —';
+  if (b) b.textContent = S.hi < lastPage() ? '往下捲載入後面…' : '— 已經是最後一則 —';
+}
+async function rerenderLoaded(){
+  var pages = $('#pages'); if (!pages) return resetTo(S.page || 0);
+  pages.className = S.edit ? 'editing' : '';
+  var lp = lastPage();
+  Array.prototype.slice.call(pages.children).forEach(function(s){ if (+s.dataset.p > lp) s.remove(); });
+  if (!pages.children.length) return resetTo(lp);
+  S.lo = +pages.firstElementChild.dataset.p; S.hi = +pages.lastElementChild.dataset.p;
+  var id = currentId(), el = id && document.getElementById('m' + id), before = el ? el.getBoundingClientRect().top : 0;
+  var secs = Array.prototype.slice.call(pages.children);
+  var htmls = await Promise.all(secs.map(function(s){ return sectionInner(+s.dataset.p); }));
+  secs.forEach(function(s, i){ s.innerHTML = htmls[i]; });
+  var el2 = id && document.getElementById('m' + id); if (el2) window.scrollBy(0, el2.getBoundingClientRect().top - before);
+  updateSentinels(); updatePos();
+}
+async function renderPage(keepScroll){ if (keepScroll) return rerenderLoaded(); return resetTo(S.page || 0); }
+var posRaf = 0;
+window.addEventListener('scroll', function(){ if (posRaf) return; posRaf = requestAnimationFrame(function(){ posRaf = 0; updatePos(); }); }, {passive:true});
+function updatePos(){
+  var pill = $('#pos');
+  if (!S.story || !S.visible.length) { pill.hidden = true; return; }
+  pill.hidden = Object.keys(S.sel || {}).length > 0;
+  var id = currentId(), i = posOf(id); if (i < 0) return;
+  S.page = Math.floor(i / PS);
+  lsSet('pos_' + S.story.id, id);
+  var m = S.visible[i];
+  pill.textContent = '📍 ' + Math.round((i + 1) / S.visible.length * 100) + '% · ' + m.time.slice(5, 10).replace('-', '/');
+}
+$('#pos').onclick = openJump;
+function chapterAt(i){ for (var k = i; k >= 0; k--) if (S.visible[k].chap && !S.visible[k].del) return S.visible[k].chap; return '（尚未分章）'; }
+function openJump(){
+  var n = S.visible.length, cur = Math.max(0, posOf(currentId()));
+  openModal('<h2>跳到哪裡？</h2><div class="card" style="margin:0 0 10px"><div id="jLbl"></div></div>' +
+    '<input type="range" id="jR" min="0" max="' + (n - 1) + '" value="' + cur + '" style="width:100%;height:36px">' +
+    '<div class="row" style="margin:6px 0 12px"><button class="btn sm" id="jM">‹ 往前 20 則</button><button class="btn sm" id="jP">往後 20 則 ›</button></div>' +
+    '<div class="row"><button class="btn sm" id="j0">⇤ 最前面</button><button class="btn sm" id="j1">最後面 ⇥</button><button class="btn pri sm" id="jGo" style="margin-left:auto">跳過去</button></div>' +
+    '<button class="list-btn" id="jCh" style="margin-top:14px;border-radius:12px">☰ 從章節目錄找</button>');
+  var r = $('#jR');
+  function lbl(){ var i = +r.value, m = S.visible[i]; $('#jLbl').innerHTML = '<b>' + esc(chapterAt(i)) + '</b><div class="small muted">第 ' + fmtNum(i + 1) + ' / ' + fmtNum(n) + ' 則 · ' + esc(m.time.slice(0, 16)) + '</div>'; }
+  lbl(); r.oninput = lbl;
+  $('#jM').onclick = function(){ r.value = Math.max(0, +r.value - PS); lbl(); };
+  $('#jP').onclick = function(){ r.value = Math.min(n - 1, +r.value + PS); lbl(); };
+  $('#j0').onclick = function(){ r.value = 0; lbl(); };
+  $('#j1').onclick = function(){ r.value = n - 1; lbl(); };
+  $('#jGo').onclick = function(){ closeModal(); jumpTo(S.visible[+r.value].id); };
+  $('#jCh').onclick = openChapters;
+}
+
+/* ---- 訊息的畫面 ---- */
+function chapHtml(m){
+  if (!m.chap || (m.del && !S.showDel)) return '';
+  var c = chapMeta(m);
+  if (!S.edit) return '<div class="chap" id="c' + m.id + '"><button class="chapbtn" data-act="chap" data-id="' + m.id + '">' + esc(m.chap) + ' <span class="small">⚙︎</span></button><div class="chapbadges">' + badges(m) + '</div></div>';
+  return '<div class="chap" id="c' + m.id + '"><div class="row" style="flex-wrap:nowrap"><button class="chapbtn" data-act="chapRename" data-id="' + m.id + '" style="flex:1">' + esc(m.chap) + ' <span class="small muted">✎</span></button><button class="ib" data-act="chap" data-id="' + m.id + '" aria-label="章節設定">⚙︎</button></div>' +
+    '<div class="chapbadges"><button class="badge st-' + c.status + '" data-act="chapStatus" data-id="' + m.id + '">' + STATUS[c.status] + ' ⟳</button> <button class="badge b18' + (c.adult ? '' : ' off') + '" data-act="chapAdult" data-id="' + m.id + '">18+' + (c.adult ? ' ✓' : '') + '</button>' + (c.hidden ? ' <span class="badge">先隱藏</span>' : '') + '</div></div>';
+}
+function articleHtml(m, text){
   var role = roleOf(S.story, m.speaker);
-  return (m.chap ? '<h2 class="chap"><button class="chapbtn" data-act="chap" data-id="' + m.id + '">' + esc(m.chap) + ' <span class="small">⚙︎</span></button><div>' + badges(m) + '</div></h2>' : '') +
-    '<article class="msg role-' + role + (m.del ? ' is-del' : '') + '" id="m' + m.id + '"><div class="mh"><span class="who">' + esc(m.speaker) + '</span><span class="sp">' + esc(m.time.slice(5, 16)) + '</span>' +
+  if (m.del && !S.showDel) return m.merged ? '' : '<div class="stub" id="m' + m.id + '"><span style="flex:1">🗑 已刪除一則（' + esc(m.speaker) + '）</span><button class="btn sm" data-act="undel" data-id="' + m.id + '">復原</button></div>';
+  var sel = S.edit && S.sel[m.id];
+  return '<article class="msg role-' + role + (m.del ? ' is-del' : '') + (sel ? ' sel' : '') + '" id="m' + m.id + '"><div class="mh">' +
+    (S.edit ? '<label class="selbox"><input type="checkbox" data-act="sel" data-id="' + m.id + '"' + (sel ? ' checked' : '') + ' aria-label="選取"></label>' : '') +
+    '<span class="who">' + esc(m.speaker) + '</span><span class="sp">' + esc(m.time.slice(5, 16)) + '</span>' +
     (m.edited ? '<span class="badge">已編輯</span>' : '') + (m.del ? '<span class="badge">已刪除</span>' : '') +
-    '<button class="ib" data-act="menu" data-id="' + m.id + '" aria-label="選項">⋯</button></div><div class="mb">' + renderText(text, S.highlight) + '</div></article>';
+    (S.edit ? '' : '<button class="ib" data-act="menu" data-id="' + m.id + '" aria-label="選項">⋯</button>') + '</div>' +
+    '<div class="mb"' + (S.edit ? ' data-act="edit" data-id="' + m.id + '"' : '') + '>' + renderText(text, S.highlight) + '</div>' +
+    (S.edit ? '<div class="tools">' + (m.del ? '<button data-act="undel" data-id="' + m.id + '">↩️ 復原</button>' :
+      (m.chap ? '' : '<button data-act="cut" data-id="' + m.id + '">✂️ 從這裡分章</button>') + '<button data-act="mergeNext" data-id="' + m.id + '">🔗 接上下一則</button><button data-act="del" data-id="' + m.id + '" class="t-del">🗑 刪除</button>') + '</div>' : '') +
+    '</article>';
+}
+function msgHtml(m, text){ return chapHtml(m) + articleHtml(m, text); }
+async function redrawMsg(m, text){
+  var el = document.getElementById('m' + m.id); if (!el) return;
+  if (text === undefined) text = S.raw[m.id] !== undefined ? S.raw[m.id] : ((await getTexts([m.id]))[m.id] || '');
+  S.raw[m.id] = text;
+  var ch = document.getElementById('c' + m.id); if (ch) ch.remove();
+  el.insertAdjacentHTML('beforebegin', chapHtml(m));
+  el.outerHTML = articleHtml(m, text) || '<span id="m' + m.id + '" hidden></span>';
 }
 function findLight(id){ for (var i = 0; i < S.light.length; i++) if (S.light[i].id === id) return S.light[i]; return null; }
 async function jumpTo(id, quiet){
-  var pos = -1, i;
-  for (i = 0; i < S.visible.length; i++) if (S.visible[i].id === id) { pos = i; break; }
+  var pos = posOf(id), i;
   if (pos < 0) {
     var t = findLight(id);
     for (i = 0; t && i < S.visible.length; i++) if (S.visible[i].idx >= t.idx) { pos = i; break; }
   }
   if (pos < 0) pos = Math.max(0, S.visible.length - 1);
-  S.page = Math.floor(pos / PS);
-  await renderPage();
+  await resetTo(Math.floor(pos / PS));
   var target = S.visible[pos], el = target && document.getElementById('m' + target.id);
   if (el) {
-    var chap = el.previousElementSibling && el.previousElementSibling.classList.contains('chap') ? el.previousElementSibling : el;
-    var top = chap.getBoundingClientRect().top + window.scrollY - $('#top').offsetHeight - 8;
-    window.scrollTo(0, top);
+    var ch = document.getElementById('c' + target.id) || el;
+    window.scrollTo(0, ch.getBoundingClientRect().top + window.scrollY - $('#top').offsetHeight - 8);
     if (!quiet) { el.classList.add('flash'); setTimeout(function(){ el.classList.remove('flash'); }, 1600); }
   }
+  updatePos();
 }
 
+/* ---- 點擊處理 ---- */
 $('#view').addEventListener('click', function(e){
   var b = e.target.closest('[data-act],[data-open]'); if (!b) return;
   if (b.dataset.open) return openStory(b.dataset.open);
-  var act = b.dataset.act;
-  if (act === 'prev' && S.page > 0) { S.page--; renderPage(); }
-  if (act === 'next' && S.page < lastPage()) { S.page++; renderPage(); }
-  if (act === 'menu') msgMenu(+b.dataset.id);
-  if (act === 'chap') chapterEditor(findLight(+b.dataset.id));
+  var act = b.dataset.act, m = b.dataset.id ? findLight(+b.dataset.id) : null;
+  if (!m) return;
+  if (act === 'menu') msgMenu(m.id);
+  else if (act === 'chap') chapterEditor(m);
+  else if (act === 'edit') { if (!b.querySelector('textarea') && !window.getSelection().toString()) editMsg(m); }
+  else if (act === 'cut') chapForm(m);
+  else if (act === 'mergeNext') mergeNext(m);
+  else if (act === 'del') softDel([m]);
+  else if (act === 'undel') undel(m);
+  else if (act === 'chapRename') chapForm(m);
+  else if (act === 'chapStatus') { var c = chapMeta(m), ks = Object.keys(STATUS); c.status = ks[(ks.indexOf(c.status) + 1) % ks.length]; saveMsg(m).then(refreshStats); redrawMsg(m); toast('狀態：' + STATUS[c.status]); }
+  else if (act === 'chapAdult') { var c2 = chapMeta(m); c2.adult = !c2.adult; saveMsg(m); redrawMsg(m); toast(c2.adult ? '已標記 18+' : '已取消 18+'); }
 });
 $('#view').addEventListener('change', function(e){
-  if (e.target.dataset.act === 'goto') { S.page = +e.target.value; renderPage(); }
+  if (e.target.dataset.act === 'sel') toggleSel(+e.target.dataset.id, e.target.checked);
 });
 
-/* ---- 單則訊息選單 ---- */
+/* ---- 直接編輯：點文字就改，離開自動存 ---- */
+function editMsg(m){
+  var el = document.getElementById('m' + m.id); if (!el || el.classList.contains('stub')) return;
+  var mb = el.querySelector('.mb'); if (mb.querySelector('textarea')) return;
+  var text = S.raw[m.id];
+  if (text === undefined) { getTexts([m.id]).then(function(t){ S.raw[m.id] = t[m.id] || ''; editMsg(m); }); return; }
+  mb.innerHTML = '<textarea class="edit"></textarea><div class="row edit-actions"><span class="small muted" style="flex:1">離開文字框就會自動儲存</span><button class="btn sm" data-e="cancel">取消</button><button class="btn sm pri" data-e="ok">完成</button></div>';
+  var ta = mb.querySelector('textarea'), cancelled = false, finished = false;
+  ta.value = text;
+  function grow(){ ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 4) + 'px'; }
+  grow(); ta.addEventListener('input', grow);
+  ta.focus({preventScroll:true});
+  async function finish(){
+    if (finished) return; finished = true;
+    var v = cancelled ? text : ta.value.replace(/\s+$/, '');
+    if (v !== text) { m.len = v.length; m.edited = 1; await saveMsg(m, v); refreshStats(); toast('已儲存'); }
+    redrawMsg(m, v);
+  }
+  mb.querySelector('[data-e=cancel]').addEventListener('pointerdown', function(){ cancelled = true; });
+  mb.querySelector('[data-e=cancel]').onclick = function(e){ e.stopPropagation(); cancelled = true; finish(); };
+  mb.querySelector('[data-e=ok]').onclick = function(e){ e.stopPropagation(); finish(); };
+  ta.addEventListener('blur', function(){ setTimeout(finish, 150); });
+}
+
+/* ---- 分章：直接在畫面上輸入標題 ---- */
+function chapForm(m){
+  var el = document.getElementById('m' + m.id); if (!el) return;
+  var old = document.getElementById('c' + m.id), isNew = !m.chap;
+  var form = document.createElement('div'); form.className = 'chapform';
+  form.innerHTML = '<input type="text" placeholder="' + (isNew ? '新章節的標題，例如：森林裡的相遇' : '章節標題') + '"><button class="btn sm pri">' + (isNew ? '建立' : '完成') + '</button><button class="btn sm">取消</button>';
+  if (old) old.replaceWith(form); else el.parentNode.insertBefore(form, el);
+  var inp = form.querySelector('input'), bs = form.querySelectorAll('button'), doneF = false;
+  inp.value = m.chap || ''; inp.focus();
+  async function finish(save){
+    if (doneF) return; doneF = true;
+    var v = inp.value.trim();
+    if (save && v && v !== m.chap) { m.chap = v; chapMeta(m); await saveMsg(m); await refreshStats(); toast(isNew ? '已建立章節' : '已改名'); }
+    form.remove(); redrawMsg(m);
+  }
+  bs[0].onclick = function(){ finish(true); };
+  bs[1].addEventListener('pointerdown', function(){ doneF = true; form.remove(); redrawMsg(m); });
+  inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); finish(true); } if (e.key === 'Escape') { doneF = true; form.remove(); redrawMsg(m); } });
+  inp.addEventListener('blur', function(){ setTimeout(function(){ finish(!isNew || !!inp.value.trim()); }, 150); });
+}
+
+/* ---- 刪除／復原／合併 ---- */
+async function softDel(list){
+  list.forEach(function(m){ m.del = 1; m.merged = 0; delete S.sel[m.id]; });
+  await putLights(list); await refreshStats(); renderTop(); updateSelBar();
+  for (var i = 0; i < list.length; i++) await redrawMsg(list[i]);
+  toast(list.length > 1 ? '已刪除 ' + list.length + ' 則（可在回收區還原）' : '已刪除，按「復原」可以救回來');
+}
+async function undel(m){
+  m.del = 0; m.merged = 0; await saveMsg(m); await refreshStats(); renderTop(); await redrawMsg(m); toast('已復原');
+}
+async function mergeInto(first, others){
+  if (others.some(function(x){ return x.chap; })) { toast('要合併的訊息裡有章節開頭，請先移除那個章節'); return false; }
+  var t = await getTexts([first.id].concat(others.map(function(x){ return x.id; })));
+  var merged = [first].concat(others).map(function(x){ return (t[x.id] || '').replace(/\s+$/, ''); }).join('\n\n');
+  first.len = merged.length; first.edited = 1;
+  await saveMsg(first, merged);
+  others.forEach(function(x){ x.del = 1; x.merged = 1; delete S.sel[x.id]; });
+  await putLights(others); await refreshStats(); renderTop();
+  await redrawMsg(first, merged);
+  for (var i = 0; i < others.length; i++) await redrawMsg(others[i]);
+  return true;
+}
+async function mergeNext(m){
+  var i = S.light.indexOf(m), next = null;
+  for (var j = i + 1; j < S.light.length; j++) if (!S.light[j].del) { next = S.light[j]; break; }
+  if (!next) return toast('後面沒有訊息了');
+  if (await mergeInto(m, [next])) toast('已接上下一則，記得刪掉重複的句子（原本那則在回收區）');
+}
+
+/* ---- 多選 ---- */
+function toggleSel(id, on){
+  if (on) {
+    if (S.range && S.lastSel != null) {
+      var a = posOf(S.lastSel), b = posOf(id);
+      if (a >= 0 && b >= 0) for (var k = Math.min(a, b); k <= Math.max(a, b); k++) if (!S.visible[k].del) S.sel[S.visible[k].id] = 1;
+    }
+    S.sel[id] = 1; S.lastSel = id;
+  } else delete S.sel[id];
+  Array.prototype.forEach.call(document.querySelectorAll('[data-act=sel]'), function(c){
+    var y = !!S.sel[+c.dataset.id]; c.checked = y; var art = c.closest('.msg'); if (art) art.classList.toggle('sel', y);
+  });
+  updateSelBar();
+}
+function selected(){ return S.light.filter(function(m){ return S.sel[m.id]; }); }
+function updateSelBar(){
+  var bar = $('#selbar'), n = Object.keys(S.sel || {}).length;
+  if (!S.story || !S.edit || !n) { bar.hidden = true; updatePos(); return; }
+  bar.hidden = false; $('#pos').hidden = true;
+  bar.innerHTML = '<span>已選 <b>' + n + '</b> 則</span><button class="chip' + (S.range ? ' on' : '') + '" data-s="range">範圍選取' + (S.range ? '：開' : '') + '</button>' +
+    '<button class="btn sm" data-s="merge" style="margin-left:auto"' + (n < 2 ? ' disabled' : '') + '>🔗 合併</button><button class="btn sm danger" data-s="del">🗑 刪除</button><button class="ib" data-s="clear" aria-label="取消選取">✕</button>' +
+    (S.range ? '<div class="small muted" style="width:100%">範圍選取開著時，再勾一則，中間的訊息會全部選起來。</div>' : '');
+}
+$('#selbar').addEventListener('click', async function(e){
+  var b = e.target.closest('[data-s]'); if (!b) return;
+  var a = b.dataset.s;
+  if (a === 'range') { S.range = !S.range; updateSelBar(); }
+  if (a === 'clear') { S.sel = {}; S.lastSel = null; toggleSel(-1, false); }
+  if (a === 'del') { var l = selected(); S.sel = {}; await softDel(l); toggleSel(-1, false); }
+  if (a === 'merge') {
+    var s = selected(); if (s.length < 2) return;
+    if (await mergeInto(s[0], s.slice(1))) { S.sel = {}; toggleSel(-1, false); toast('已把 ' + s.length + ' 則合併成一則'); }
+  }
+});
+
+/* ---- 閱讀模式的「⋯」選單 ---- */
 async function msgMenu(id){
   var m = findLight(id); if (!m) return;
-  openModal('<h2>' + esc(m.speaker) + ' · ' + esc(m.time) + '</h2><div>' +
+  openModal('<h2>' + esc(m.speaker) + ' · ' + esc(m.time) + '</h2><p class="small muted">小提示：打開上方的「✏️ 整理模式」，就能直接點文字修改、一次選很多則。</p><div>' +
     '<button class="list-btn" id="aEdit">✏️ 編輯文字</button>' +
-    '<button class="list-btn" id="aChap">🔖 ' + (m.chap ? '修改／移除章節標題' : '從這則開始新章節') + '</button>' +
-    '<button class="list-btn" id="aMerge">🔗 和下一則合併（修補被截斷的回覆）</button>' +
+    '<button class="list-btn" id="aChap">🔖 ' + (m.chap ? '章節設定' : '從這則開始新章節') + '</button>' +
+    '<button class="list-btn" id="aMerge">🔗 接上下一則（修補被截斷的回覆）</button>' +
     '<button class="list-btn" id="aCopy">📋 複製文字</button>' +
     (m.del ? '<button class="list-btn" id="aRestore">↩️ 從回收區還原</button>' : '<button class="list-btn danger" id="aDel">🗑 刪除（移到回收區）</button>') +
     '</div>');
   $('#aEdit').onclick = function(){ closeModal(); editMsg(m); };
-  $('#aChap').onclick = async function(){
-    if (m.chap) { closeModal(); return chapterEditor(m); }
-    var v = await ask({title:'新章節', body:'這則訊息會成為新章節的第一則，章節會一直延續到下一個章節開頭為止。', input:'', placeholder:'例如：森林裡的相遇'});
-    if (v === null || !v.trim()) return;
-    m.chap = v.trim(); chapMeta(m); await saveMsg(m); await refreshStats(); renderPage(true); toast('已建立章節，可在 ☰ 裡設定網站資訊');
-  };
+  $('#aChap').onclick = function(){ closeModal(); if (m.chap) chapterEditor(m); else chapForm(m); };
   $('#aMerge').onclick = function(){ closeModal(); mergeNext(m); };
   $('#aCopy').onclick = async function(){
     var t = (await getTexts([m.id]))[m.id] || '';
     try { await navigator.clipboard.writeText(t); toast('已複製'); } catch (e) { toast('這個環境不允許複製'); }
     closeModal();
   };
-  var d = $('#aDel'); if (d) d.onclick = async function(){ m.del = 1; await saveMsg(m); closeModal(); afterChange(); toast('已移到回收區'); };
-  var r = $('#aRestore'); if (r) r.onclick = async function(){ m.del = 0; await saveMsg(m); closeModal(); afterChange(); toast('已還原'); };
+  var d = $('#aDel'); if (d) d.onclick = function(){ closeModal(); softDel([m]); };
+  var r = $('#aRestore'); if (r) r.onclick = function(){ closeModal(); undel(m); };
 }
-async function afterChange(){ await refreshStats(); var first = S.visible[S.page * PS]; computeVisible(); renderTop(); S.page = Math.min(S.page, lastPage()); await renderPage(true); }
-
-async function editMsg(m){
-  var el = document.getElementById('m' + m.id); if (!el) return;
-  var text = (await getTexts([m.id]))[m.id] || '';
-  var mb = el.querySelector('.mb');
-  mb.innerHTML = '<textarea class="edit"></textarea><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sm" data-e="cancel">取消</button><button class="btn sm pri" data-e="save">儲存</button></div>';
-  var ta = mb.querySelector('textarea'); ta.value = text;
-  ta.style.height = Math.min(Math.max(240, ta.scrollHeight + 10), window.innerHeight * .7) + 'px';
-  ta.focus();
-  mb.querySelector('[data-e=cancel]').onclick = function(e){ e.stopPropagation(); renderPage(true); };
-  mb.querySelector('[data-e=save]').onclick = async function(e){
-    e.stopPropagation();
-    var v = ta.value.replace(/\s+$/, '');
-    if (v === text) return renderPage(true);
-    m.len = v.length; m.edited = 1; await saveMsg(m, v); await refreshStats(); renderPage(true); toast('已儲存');
-  };
-}
-async function mergeNext(m){
-  var i = S.light.indexOf(m), next = null;
-  for (var j = i + 1; j < S.light.length; j++) if (!S.light[j].del) { next = S.light[j]; break; }
-  if (!next) return toast('後面沒有訊息了');
-  var t = await getTexts([m.id, next.id]);
-  var preview = (t[next.id] || '').slice(0, 60);
-  var ok = await ask({title:'合併兩則訊息？', body:'會把下一則（' + esc(next.speaker) + ' · ' + esc(next.time) + '）接在這則後面，然後刪掉下一則。<br><br>下一則開頭：「' + esc(preview) + '…」', ok:'合併'});
-  if (!ok) return;
-  var merged = (t[m.id] || '') + '\n\n' + (t[next.id] || '');
-  m.len = merged.length; m.edited = 1; if (!m.chap && next.chap) m.chap = next.chap;
-  await saveMsg(m, merged); await hardDelete([next.id]);
-  S.light.splice(S.light.indexOf(next), 1);
-  await afterChange(); toast('已合併，記得檢查重複的句子');
-}
+async function afterChange(){ await refreshStats(); computeVisible(); renderTop(); await rerenderLoaded(); }
 
 /* ---- 章節 ---- */
 var SITE_CHARS = ['玄城凜夜', '艾蕾諾雅', '渡鴉', '玄城月影'];
@@ -1160,7 +1388,7 @@ async function exportJson(){
   var texts = await allTexts(S.light, function(p){ prog(p * .95); });
   var data = {app:'story-archive', version:1, exported:new Date().toISOString(),
     story:{title:st.title, character:st.character, userSpeakers:st.userSpeakers, tags:st.tags, summary:st.summary, created:st.created, files:st.files},
-    messages:S.light.map(function(m){ return {time:m.time, speaker:m.speaker, idx:m.idx, del:m.del, chap:m.chap, cm:m.cm || null, edited:m.edited, k:m.k, text:texts[m.id] || ''}; })};
+    messages:S.light.map(function(m){ return {time:m.time, speaker:m.speaker, idx:m.idx, del:m.del, merged:m.merged || 0, chap:m.chap, cm:m.cm || null, edited:m.edited, k:m.k, text:texts[m.id] || ''}; })};
   delete $('#modal').dataset.lock; closeModal();
   var d = new Date(), stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
   await shareOrDownload(safeName(st.title || st.character) + '_備份_' + stamp + '.json', JSON.stringify(data), 'application/json');
