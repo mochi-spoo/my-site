@@ -1669,7 +1669,7 @@ function introClean(html){
   t.content.querySelectorAll("*").forEach(el=>{
     for(const a of [...el.attributes]){const n=a.name.toLowerCase(),v=a.value.replace(/\s+/g,"").toLowerCase();
       if(n.startsWith("on")||(/^(href|src|srcset|xlink:href|action|formaction|poster)$/.test(n)&&/^(javascript|vbscript|data:text)/.test(v)))el.removeAttribute(a.name);}
-    for(const k of ["src","href"]){const v=el.getAttribute(k);if(v&&/^https:\/\/raw\.githubusercontent\.com\/rinnoyaya\/my-site\/main\//.test(v))el.setAttribute(k,v.replace(/^https:\/\/raw\.githubusercontent\.com\/rinnoyaya\/my-site\/main\//,"/"));}
+    for(const k of ["src","href"]){const v=el.getAttribute(k);if(v&&/^https:\/\/raw\.githubusercontent\.com\/[^\/]+\/my-site\/main\//.test(v))el.setAttribute(k,v.replace(/^https:\/\/raw\.githubusercontent\.com\/[^\/]+\/my-site\/main\//,"/"));}
     if(el.tagName==="IMG"&&!el.hasAttribute("decoding"))el.setAttribute("decoding","async");
     if(el.tagName==="A"&&/^https?:/i.test(el.getAttribute("href")||"")){el.target="_blank";el.rel="noopener";}
   });
