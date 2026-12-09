@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="劇情歸檔室">
+<meta name="theme-color" content="#f6f1e9">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; worker-src blob:; img-src 'self' data: blob:; connect-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script>/* 不能被別的網站用 iframe 嵌入：被嵌入時整頁不顯示 */if(window.top!==window.self){document.documentElement.style.display="none";addEventListener("DOMContentLoaded",()=>{document.body.innerHTML='<p style="font:16px sans-serif;padding:20px">這個頁面不能嵌在其他網站裡。<a href="'+location.href.replace(/"/g,"")+'" target="_blank" rel="noopener">在新分頁開啟</a></p>';document.documentElement.style.display="";});}</script>
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=2">
+<link rel="apple-touch-icon" href="icon.png?v=2">
+<title>劇情歸檔室</title>
+<meta name="claude:search" content="A mobile-first tool for archiving long AI role-play chat logs exported as txt files. Import exports, hide your own prompts, edit or merge messages, split the story into chapters, search, and export a cleaned-up txt or a JSON backup. Works like a reading app for story logs, storing everything in the browser.">
+
+<style>
+:root{--bg:#f6f1e9;--card:#fffdf8;--ink:#2e2a26;--muted:#8a7f73;--line:#e4dacb;--accent:#7b4fa3;--accent-soft:#efe6f7;--q:#5a3d7a;--del:#b0413e;--user:#f1ece4;--sys:#eef1ec;--fs:17px}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1820;--card:#24202b;--ink:#ece6f2;--muted:#9a90a6;--line:#3a3443;--accent:#b892e0;--accent-soft:#33293f;--q:#dcc8f2;--del:#e07a76;--user:#2a2630;--sys:#232a26}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.bar{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:6px;padding:8px 12px}
+.bar h1{flex:1;font-size:18px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{border:none;background:none;min-width:40px;height:40px;border-radius:10px;font-size:18px;display:inline-flex;align-items:center;justify-content:center}
+.ib:active{background:var(--accent-soft)}
+a.ib{text-decoration:none;color:inherit}
+.navl{font-size:14px;min-width:auto;padding:0 8px;white-space:nowrap}
+.chips{max-width:760px;margin:0 auto;display:flex;gap:6px;padding:0 12px 8px;overflow-x:auto;scrollbar-width:none}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font-size:13px;white-space:nowrap}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.wrap{max-width:760px;margin:0 auto;padding:12px 12px calc(90px + env(safe-area-inset-bottom))}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 16px}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.danger{color:var(--del);border-color:var(--del)}
+.btn.sm{padding:6px 12px;font-size:14px;border-radius:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:10px 0}
+.story{display:block;width:100%;text-align:left}
+.story h3{margin:0 0 4px;font-size:17px}
+.tag{display:inline-block;background:var(--accent-soft);color:var(--q);border-radius:6px;padding:1px 8px;font-size:12px;margin:4px 4px 0 0}
+.empty{text-align:center;padding:50px 10px}
+.empty .big{font-size:44px}
+.msg{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:12px 0;padding:10px 14px 14px}
+.msg.role-user{background:var(--user);border-style:dashed}
+.msg.role-sys{background:var(--sys)}
+.msg.is-del{opacity:.45}
+.msg.flash{outline:2px solid var(--accent)}
+.mh{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:6px}
+.who{font-weight:600;color:var(--accent);font-size:13px}
+.role-user .who{color:var(--muted)}
+.mh .sp{flex:1}
+.mh .ib{min-width:32px;height:28px;font-size:16px;color:var(--muted)}
+.badge{border:1px solid var(--line);border-radius:6px;padding:0 5px;font-size:11px}
+.mb{font-size:var(--fs);line-height:1.85;word-break:break-word}
+.mb p{margin:0 0 .55em}
+.mb p:last-child{margin-bottom:0}
+.mb .q{color:var(--q);font-weight:500}
+.mb hr{border:none;border-top:1px dashed var(--line);margin:1em 0}
+mark{background:#ffe27a;color:#2e2a26;border-radius:3px}
+.chap{font-size:20px;margin:28px 4px 6px;padding-bottom:6px;border-bottom:2px solid var(--accent);color:var(--accent)}
+.chapbtn{border:none;background:none;padding:0;font:inherit;color:inherit;text-align:left}
+.chap .badge{font-size:12px;font-weight:400}
+.badge.st-todo{color:var(--muted)}.badge.st-doing{color:#b5651d;border-color:#b5651d}.badge.st-done{color:#2e8b57;border-color:#2e8b57}
+.badge.b18{color:var(--del);border-color:var(--del)}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:14px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg label{flex:1;text-align:center}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:block;padding:9px 4px;font-size:14px;background:var(--card)}
+.seg input:checked+span{background:var(--accent);color:#fff}
+.field input[type=text]{min-width:0}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0}
+.pager select{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px}
+textarea.edit{width:100%;min-height:240px;border:1px solid var(--accent);border-radius:10px;padding:10px;background:var(--bg);font-size:16px;line-height:1.7}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}
+.modal.hidden{display:none}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.modal{align-items:center}.sheet{border-radius:18px}}
+.sheet h2{margin:0 0 12px;font-size:18px}
+.field{margin:10px 0}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.field input[type=text],.field textarea,.field input[type=search]{width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px;font-size:16px}
+.opt{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line)}
+.opt:last-child{border-bottom:none}
+.opt .grow{flex:1;min-width:0}
+.list-btn{display:block;width:100%;text-align:left;border:none;background:var(--card);border-bottom:1px solid var(--line);padding:12px 10px}
+.list-btn:first-child{border-radius:12px 12px 0 0}.list-btn:last-child{border-radius:0 0 12px 12px;border-bottom:none}
+.list-btn.danger{color:var(--del)}
+.progress{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:12px 0}
+.progress>div{height:100%;width:0;background:var(--accent);transition:width .2s}
+.res{display:block;width:100%;text-align:left;border:none;border-bottom:1px solid var(--line);background:none;padding:10px 4px;font-size:14px;line-height:1.6}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:60;max-width:90vw}
+#toast.show{opacity:1}
+.fab{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:15;border:none;background:var(--accent);color:#fff;width:48px;height:48px;border-radius:50%;font-size:20px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+</style>
+</head>
+<body>
+<header class="top" id="top"></header>
+<main class="wrap" id="view"></main>
+<div class="modal hidden" id="modal"><div class="sheet" id="sheet"></div></div>
+<div id="toast"></div>
+<input type="file" id="fileTxt" accept=".txt,text/plain" multiple hidden>
+<input type="file" id="fileJson" accept=".json,application/json" hidden>
+
+<script>
+'use strict';
+/* ================= 解析器（也會放進 Web Worker 執行） ================= */
+function parseExport(text, onProgress){
+  text = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
+  var lines = text.split('\n');
+  var meta = {title:'', character:'', range:''};
+  var i = 0;
+  while (i < lines.length && lines[i].trim() === '') i++;
+  if (i < lines.length && /^={5,}\s*$/.test(lines[i])) {
+    var hdr = []; i++;
+    while (i < lines.length && !/^={5,}\s*$/.test(lines[i])) { hdr.push(lines[i]); i++; }
+    i++;
+    var h0 = (hdr[0] || '').trim(), sep = h0.indexOf(' - ');
+    if (sep >= 0) { meta.character = h0.slice(0, sep).trim(); meta.title = h0.slice(sep + 3).trim(); }
+    else meta.character = h0;
+    meta.range = (hdr[1] || '').trim();
+  }
+  var re = /^\[(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?)\] ([^\n]+?)[:：] ?(.*)$/;
+  var msgs = [], cur = null, total = lines.length;
+  function fin(c){ return {time:c.time, speaker:c.speaker, text:c.lines.join('\n').replace(/^\n+/, '').replace(/\s+$/, '')}; }
+  for (; i < lines.length; i++) {
+    var L = lines[i];
+    var m = L.charCodeAt(0) === 91 ? re.exec(L) : null;
+    if (m) { if (cur) msgs.push(fin(cur)); cur = {time:m[1], speaker:m[2].trim(), lines:[m[3]]}; }
+    else if (cur) cur.lines.push(L);
+    if (onProgress && (i & 8191) === 0) onProgress(i / total);
+  }
+  if (cur) msgs.push(fin(cur));
+  return {meta:meta, messages:msgs};
+}
+
+function parseInBackground(text, onProgress){
+  return new Promise(function(resolve){
+    var w;
+    try {
+      var src = parseExport.toString() + '\nself.onmessage=function(e){var r=parseExport(e.data,function(p){self.postMessage({p:p});});self.postMessage({done:r});};';
+      w = new Worker(URL.createObjectURL(new Blob([src], {type:'text/javascript'})));
+    } catch (e) { w = null; }
+    if (!w) { setTimeout(function(){ resolve(parseExport(text, onProgress)); }, 30); return; }
+    var finished = false;
+    w.onmessage = function(e){
+      if (e.data.p !== undefined) onProgress(e.data.p);
+      if (e.data.done) { finished = true; w.terminate(); resolve(e.data.done); }
+    };
+    w.onerror = function(){ if (!finished) { w.terminate(); resolve(parseExport(text, onProgress)); } };
+    w.postMessage(text);
+  });
+}
+
+/* ================= IndexedDB ================= */
+var db;
+function openDB(){
+  return new Promise(function(res, rej){
+    var r = indexedDB.open('story-archive-v1', 1);
+    r.onupgradeneeded = function(){
+      var d = r.result;
+      d.createObjectStore('stories', {keyPath:'id'});
+      var m = d.createObjectStore('msgs', {keyPath:'id', autoIncrement:true});
+      m.createIndex('story', 'storyId');
+      var t = d.createObjectStore('texts', {keyPath:'id'});
+      t.createIndex('story', 'storyId');
+    };
+    r.onsuccess = function(){ res(r.result); };
+    r.onerror = function(){ rej(r.error); };
+  });
+}
+function rq(r){ return new Promise(function(res, rej){ r.onsuccess = function(){ res(r.result); }; r.onerror = function(){ rej(r.error); }; }); }
+function done(tx){ return new Promise(function(res, rej){ tx.oncomplete = function(){ res(); }; tx.onerror = tx.onabort = function(){ rej(tx.error); }; }); }
+function store(name, mode){ return db.transaction(name, mode || 'readonly').objectStore(name); }
+
+async function getStories(){ var a = await rq(store('stories').getAll()); return a.sort(function(x, y){ return (y.updated || 0) - (x.updated || 0); }); }
+function putStory(s){ s.updated = Date.now(); return rq(store('stories', 'readwrite').put(s)); }
+async function loadLight(storyId){
+  var a = await rq(store('msgs').index('story').getAll(storyId));
+  return a.sort(function(x, y){ return x.idx - y.idx || x.id - y.id; });
+}
+async function getTexts(ids){
+  var s = store('texts');
+  var arr = await Promise.all(ids.map(function(id){ return rq(s.get(id)); }));
+  var map = {}; arr.forEach(function(t){ if (t) map[t.id] = t.text; });
+  return map;
+}
+async function insertBatch(storyId, arr){
+  var tx = db.transaction(['msgs', 'texts'], 'readwrite');
+  var ms = tx.objectStore('msgs'), ts = tx.objectStore('texts');
+  arr.forEach(function(m){
+    var r = ms.add({storyId:storyId, idx:m.idx, time:m.time, speaker:m.speaker, del:m.del || 0, chap:m.chap || '', cm:m.cm || null, len:m.text.length, edited:m.edited || 0, k:m.k || (m.time + '|' + m.speaker + '|' + m.text.length)});
+    r.onsuccess = function(){ ts.put({id:r.result, storyId:storyId, text:m.text}); };
+  });
+  await done(tx);
+}
+async function putLights(list){
+  var tx = db.transaction('msgs', 'readwrite'), s = tx.objectStore('msgs');
+  list.forEach(function(m){ s.put(m); });
+  await done(tx);
+}
+async function saveMsg(light, text){
+  var tx = db.transaction(['msgs', 'texts'], 'readwrite');
+  tx.objectStore('msgs').put(light);
+  if (text !== undefined) tx.objectStore('texts').put({id:light.id, storyId:light.storyId, text:text});
+  await done(tx);
+}
+async function hardDelete(ids){
+  var tx = db.transaction(['msgs', 'texts'], 'readwrite');
+  var ms = tx.objectStore('msgs'), ts = tx.objectStore('texts');
+  ids.forEach(function(id){ ms.delete(id); ts.delete(id); });
+  await done(tx);
+}
+async function deleteStory(id){
+  var keys = await rq(store('msgs').index('story').getAllKeys(id));
+  for (var i = 0; i < keys.length; i += 2000) await hardDelete(keys.slice(i, i + 2000));
+  await rq(store('stories', 'readwrite').delete(id));
+}
+
+/* ================= 小工具 ================= */
+var $ = function(s){ return document.querySelector(s); };
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function toast(t){ var e = $('#toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(function(){ e.classList.remove('show'); }, 2200); }
+function uid(){ return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function lsGet(k, d){ try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+function lsSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function fmtNum(n){ return n.toLocaleString('zh-Hant'); }
+function timeIdx(list){
+  var prev = null, sub = 0;
+  list.forEach(function(m){
+    var t = Date.parse(m.time.replace(' ', 'T')) || 0;
+    if (t === prev) sub++; else { sub = 0; prev = t; }
+    m.idx = t * 1000 + Math.min(sub, 999);
+  });
+}
+function roleOf(story, sp){
+  if (story.userSpeakers && story.userSpeakers.indexOf(sp) >= 0) return 'user';
+  if (/system|旁白|環境/i.test(sp)) return 'sys';
+  return 'char';
+}
+
+function openModal(html){ $('#sheet').innerHTML = html; $('#modal').classList.remove('hidden'); $('#sheet').scrollTop = 0; }
+function closeModal(){ $('#modal').classList.add('hidden'); $('#sheet').innerHTML = ''; }
+$('#modal').addEventListener('click', function(e){ if (e.target.id === 'modal' && !$('#modal').dataset.lock) closeModal(); });
+
+function ask(o){
+  return new Promise(function(resolve){
+    openModal('<h2>' + esc(o.title) + '</h2>' + (o.body ? '<p class="muted">' + o.body + '</p>' : '') +
+      (o.input !== undefined ? '<div class="field"><input type="text" id="askIn" value="' + esc(o.input) + '" placeholder="' + esc(o.placeholder || '') + '"></div>' : '') +
+      '<div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" id="askNo">取消</button><button class="btn ' + (o.danger ? 'danger' : 'pri') + '" id="askOk">' + esc(o.ok || '確定') + '</button></div>');
+    var inp = $('#askIn'); if (inp) setTimeout(function(){ inp.focus(); inp.select(); }, 50);
+    $('#askNo').onclick = function(){ closeModal(); resolve(null); };
+    $('#askOk').onclick = function(){ var v = inp ? inp.value : true; closeModal(); resolve(v); };
+  });
+}
+
+async function shareOrDownload(name, content, type){
+  var blob = new Blob([content], {type:type});
+  try {
+    var file = new File([blob], name, {type:type});
+    if (navigator.canShare && navigator.canShare({files:[file]}) && /iP(hone|ad|od)/.test(navigator.userAgent)) {
+      await navigator.share({files:[file], title:name}); return;
+    }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  var url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
+}
+
+/* ================= 文字顯示 ================= */
+function renderText(text, q){
+  var qEsc = q ? esc(q) : '';
+  var paras = text.replace(/\\\s*$/gm, '').split(/\n/);
+  var out = [];
+  paras.forEach(function(line){
+    var t = line.trim();
+    if (!t) return;
+    if (/^(\*{3,}|-{3,}|…{2,}|\.{3,})$/.test(t)) { out.push('<hr>'); return; }
+    var h = esc(t);
+    if (qEsc) h = h.split(qEsc).join('<mark>' + qEsc + '</mark>');
+    h = h.replace(/\*+([^*]+?)\*+/g, '$1').replace(/\*/g, '');
+    h = h.replace(/「[^」]*」|『[^』]*』/g, function(s){ return '<span class="q">' + s + '</span>'; });
+    out.push('<p>' + h + '</p>');
+  });
+  return out.join('');
+}
+function cleanForExport(text, stripStar){
+  var t = text.replace(/\\\s*$/gm, '');
+  if (stripStar) t = t.replace(/\*+([^*\n]+?)\*+/g, '$1').replace(/^\*{3,}$/gm, '———').replace(/\*/g, '');
+  return t.replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/* ================= 狀態 ================= */
+var S = {story:null, light:[], visible:[], page:0, highlight:'', showUser:false, showDel:false};
+var PS = 20;
+var FS = [15, 17, 19, 21];
+function applyFont(){ document.documentElement.style.setProperty('--fs', FS[lsGet('fsIdx', 1)] + 'px'); }
+applyFont();
+
+function computeVisible(){
+  var st = S.story;
+  S.visible = S.light.filter(function(m){
+    if (m.del && !S.showDel) return false;
+    if (!S.showUser && roleOf(st, m.speaker) === 'user') return false;
+    return true;
+  });
+}
+async function refreshStats(){
+  var st = S.story; if (!st) return;
+  var alive = S.light.filter(function(m){ return !m.del; });
+  st.count = alive.length;
+  st.chars = alive.reduce(function(a, m){ return a + (roleOf(st, m.speaker) === 'user' ? 0 : m.len); }, 0);
+  if (alive.length) { st.first = alive[0].time; st.last = alive[alive.length - 1].time; }
+  var chs = alive.filter(function(m){ return m.chap; });
+  st.chapTotal = chs.length; st.chapDone = chs.filter(function(m){ return m.cm && m.cm.status === 'done'; }).length;
+  await putStory(st);
+}
+
+/* ================= 首頁 ================= */
+async function showHome(){
+  S.story = null; S.light = []; S.visible = [];
+  $('#top').innerHTML = '<div class="bar"><h1>📚 劇情歸檔室</h1><a class="ib navl" href="editor.html">✎ 小幫手</a><a class="ib navl" href="./">回網站</a><button class="ib" id="hMore" aria-label="更多">⋯</button></div>';
+  var list = await getStories();
+  var html = '';
+  if (!list.length) {
+    html = '<div class="empty"><div class="big">🗂️</div><h2>還沒有任何劇情</h2><p class="muted">從「卿卿我我」匯出 txt 後，按下面的按鈕匯入。<br>一次可以選很多個檔案。</p></div>';
+  } else {
+    html = list.map(function(s){
+      var tags = (s.tags || '').split(/[,，、\s]+/).filter(Boolean).map(function(t){ return '<span class="tag">' + esc(t) + '</span>'; }).join('');
+      return '<button class="card story" data-open="' + s.id + '"><h3>' + esc(s.title || s.character || '未命名') + '</h3>' +
+        '<div class="small muted">' + esc(s.character || '') + ' · ' + fmtNum(s.count || 0) + ' 則 · 約 ' + fmtNum(s.chars || 0) + ' 字' + (s.chapTotal ? ' · 章節完成 ' + (s.chapDone || 0) + '/' + s.chapTotal : '') + '</div>' +
+        '<div class="small muted">' + esc((s.first || '').slice(0, 10)) + (s.last && s.last.slice(0, 10) !== (s.first || '').slice(0, 10) ? ' ～ ' + esc(s.last.slice(0, 10)) : '') + '</div>' +
+        (s.summary ? '<div class="small" style="margin-top:6px">' + esc(s.summary.length > 80 ? s.summary.slice(0, 80) + '…' : s.summary) + '</div>' : '') +
+        (tags ? '<div>' + tags + '</div>' : '') + '</button>';
+    }).join('');
+  }
+  html += '<div class="row" style="margin-top:16px"><button class="btn pri" id="hImport" style="flex:1">＋ 匯入 txt</button></div><p class="small muted" id="usage" style="text-align:center"></p>';
+  $('#view').innerHTML = html;
+  $('#hImport').onclick = function(){ $('#fileTxt').click(); };
+  $('#hMore').onclick = function(){
+    openModal('<h2>更多</h2><div><button class="list-btn" id="mJson">📥 從 JSON 備份還原</button><button class="list-btn" id="mPersist">🔒 請求長期保存資料</button></div><p class="small muted">提醒：資料只存在這台裝置的瀏覽器裡。iPhone 建議「加入主畫面」後使用，並定期在每個存檔的設定裡匯出 JSON 備份。</p>');
+    $('#mJson').onclick = function(){ closeModal(); $('#fileJson').click(); };
+    $('#mPersist').onclick = async function(){
+      var ok = navigator.storage && navigator.storage.persist ? await navigator.storage.persist() : false;
+      closeModal(); toast(ok ? '已取得長期保存權限' : '瀏覽器沒有給長期保存權限，記得定期備份');
+    };
+  };
+  if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(function(e){ var u = $('#usage'); if (u) u.textContent = '目前使用約 ' + (e.usage / 1048576).toFixed(1) + ' MB'; });
+}
+
+/* ================= 匯入 txt ================= */
+$('#fileTxt').addEventListener('change', async function(){
+  var files = Array.prototype.slice.call(this.files); this.value = '';
+  for (var i = 0; i < files.length; i++) await importOne(files[i], i + 1, files.length);
+  if (S.story) await openStory(S.story.id, true); else showHome();
+});
+
+function progressSheet(title){
+  $('#modal').dataset.lock = '1';
+  openModal('<h2>' + esc(title) + '</h2><div class="progress"><div id="pb"></div></div><p class="small muted" id="pt">讀取檔案中…</p>');
+  return function(p, t){ var b = $('#pb'); if (b) b.style.width = Math.round(p * 100) + '%'; if (t) { var e = $('#pt'); if (e) e.textContent = t; } };
+}
+
+async function importOne(file, n, total){
+  var prog = progressSheet('匯入 ' + (total > 1 ? '(' + n + '/' + total + ') ' : '') + file.name);
+  var text;
+  try { text = await file.text(); } catch (e) { delete $('#modal').dataset.lock; closeModal(); toast('讀不到檔案'); return; }
+  prog(0, '解析中…（' + (file.size / 1048576).toFixed(1) + ' MB）');
+  var parsed = await parseInBackground(text, function(p){ prog(p * .9); });
+  text = null;
+  delete $('#modal').dataset.lock;
+  if (!parsed.messages.length) { closeModal(); toast(file.name + '：找不到對話，格式可能不同'); return; }
+  timeIdx(parsed.messages);
+
+  var counts = {};
+  parsed.messages.forEach(function(m){ counts[m.speaker] = (counts[m.speaker] || 0) + 1; });
+  var speakers = Object.keys(counts).sort(function(a, b){ return counts[b] - counts[a]; });
+  var ch = parsed.meta.character;
+  var stories = await getStories();
+  var same = stories.filter(function(s){ return s.character && s.character === ch; });
+
+  var choice = await new Promise(function(resolve){
+    openModal('<h2>確認匯入</h2>' +
+      '<div class="card small"><div><b>' + esc(file.name) + '</b></div><div class="muted">角色：' + esc(ch || '（未偵測到）') + ' · ' + fmtNum(parsed.messages.length) + ' 則訊息</div>' + (parsed.meta.range ? '<div class="muted">期間：' + esc(parsed.meta.range) + '</div>' : '') + '</div>' +
+      '<div class="field"><label>哪些是「我方」（你打的字）？勾選的訊息預設會被隱藏</label>' +
+      speakers.map(function(sp){
+        var guess = sp !== ch && !/system|旁白|環境/i.test(sp);
+        return '<label class="opt"><input type="checkbox" class="spk" value="' + esc(sp) + '"' + (guess ? ' checked' : '') + '><span class="grow">' + esc(sp) + '</span><span class="small muted">' + fmtNum(counts[sp]) + ' 則</span></label>';
+      }).join('') + '</div>' +
+      '<div class="field"><label>放到哪裡？</label><select id="target" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card)">' +
+      '<option value="">建立新的存檔</option>' +
+      stories.map(function(s){ return '<option value="' + s.id + '"' + (same[0] && same[0].id === s.id ? ' selected' : '') + '>合併到：' + esc(s.title || s.character) + '</option>'; }).join('') +
+      '</select><p class="small muted">合併時會自動跳過已經存過的訊息，適合之後再匯出新進度時使用。</p></div>' +
+      '<div class="row" style="justify-content:flex-end"><button class="btn" id="cNo">跳過這個檔案</button><button class="btn pri" id="cOk">開始匯入</button></div>');
+    $('#cNo').onclick = function(){ closeModal(); resolve(null); };
+    $('#cOk').onclick = function(){
+      var users = Array.prototype.slice.call(document.querySelectorAll('.spk:checked')).map(function(x){ return x.value; });
+      var target = $('#target').value; closeModal(); resolve({users:users, target:target});
+    };
+  });
+  if (!choice) return;
+
+  var story, msgs = parsed.messages;
+  if (choice.target) {
+    story = stories.filter(function(s){ return s.id === choice.target; })[0];
+    var existing = await loadLight(story.id), keys = {};
+    existing.forEach(function(m){ keys[m.k] = 1; });
+    msgs = msgs.filter(function(m){ return !keys[m.time + '|' + m.speaker + '|' + m.text.length]; });
+    choice.users.forEach(function(u){ if (story.userSpeakers.indexOf(u) < 0) story.userSpeakers.push(u); });
+  } else {
+    story = {id:uid(), title:parsed.meta.title && parsed.meta.title !== '.' ? parsed.meta.title : (ch || file.name.replace(/\.txt$/i, '')), character:ch, userSpeakers:choice.users, tags:'', summary:'', created:Date.now(), files:[]};
+  }
+  story.files = (story.files || []).concat([file.name]);
+  await putStory(story);
+
+  prog = progressSheet('寫入中…');
+  var B = 400;
+  for (var i = 0; i < msgs.length; i += B) {
+    await insertBatch(story.id, msgs.slice(i, i + B));
+    prog((i + B) / msgs.length, '已寫入 ' + fmtNum(Math.min(i + B, msgs.length)) + ' / ' + fmtNum(msgs.length) + ' 則');
+  }
+  S.story = story; S.light = await loadLight(story.id); await refreshStats();
+  delete $('#modal').dataset.lock; closeModal();
+  toast(choice.target ? '已合併，新增 ' + fmtNum(msgs.length) + ' 則' : '匯入完成：' + fmtNum(msgs.length) + ' 則');
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){});
+}
+
+/* ================= JSON 備份還原 ================= */
+$('#fileJson').addEventListener('change', async function(){
+  var f = this.files[0]; this.value = ''; if (!f) return;
+  var prog = progressSheet('還原備份');
+  try {
+    var data = JSON.parse(await f.text());
+    if (!data || !data.story || !Array.isArray(data.messages)) throw new Error('bad');
+    var st = data.story; st.id = uid(); st.title = (st.title || '') + '（還原）';
+    await putStory(st);
+    for (var i = 0; i < data.messages.length; i += 400) {
+      await insertBatch(st.id, data.messages.slice(i, i + 400));
+      prog((i + 400) / data.messages.length, '已還原 ' + fmtNum(Math.min(i + 400, data.messages.length)) + ' 則');
+    }
+    S.story = st; S.light = await loadLight(st.id); await refreshStats();
+    toast('還原完成');
+  } catch (e) { toast('這個檔案不是有效的備份'); }
+  delete $('#modal').dataset.lock; closeModal(); showHome();
+});
+
+/* ================= 劇情閱讀 / 整理頁 ================= */
+async function openStory(id, keepPage){
+  var st = (await getStories()).filter(function(s){ return s.id === id; })[0];
+  if (!st) return showHome();
+  S.story = st;
+  var pref = lsGet('pref_' + id, {});
+  S.showUser = !!pref.showUser; S.showDel = false; S.highlight = '';
+  $('#view').innerHTML = '<p class="muted" style="text-align:center;padding:40px">載入中…</p>';
+  S.light = await loadLight(id);
+  computeVisible();
+  S.page = keepPage ? Math.min(lsGet('page_' + id, 0), lastPage()) : Math.min(lsGet('page_' + id, 0), lastPage());
+  renderTop();
+  await renderPage();
+}
+function lastPage(){ return Math.max(0, Math.ceil(S.visible.length / PS) - 1); }
+function renderTop(){
+  var st = S.story, nUser = 0, nDel = 0;
+  S.light.forEach(function(m){ if (m.del) nDel++; else if (roleOf(st, m.speaker) === 'user') nUser++; });
+  $('#top').innerHTML = '<div class="bar"><button class="ib" id="tBack" aria-label="返回">‹</button><h1>' + esc(st.title || st.character) + '</h1>' +
+    '<button class="ib" id="tSearch" aria-label="搜尋">🔍</button><button class="ib" id="tTools" aria-label="整理工具">🧹</button><button class="ib" id="tChap" aria-label="章節">☰</button><button class="ib" id="tSet" aria-label="設定">⚙︎</button></div>' +
+    '<div class="chips"><button class="chip' + (S.showUser ? ' on' : '') + '" id="cUser">我方訊息 ' + fmtNum(nUser) + (S.showUser ? '（顯示中）' : '（已隱藏）') + '</button>' +
+    '<button class="chip' + (S.showDel ? ' on' : '') + '" id="cDel">回收區 ' + fmtNum(nDel) + '</button>' +
+    '<button class="chip" id="cFont">字級 Aa</button>' +
+    (S.highlight ? '<button class="chip on" id="cHl">標記「' + esc(S.highlight) + '」✕</button>' : '') + '</div>';
+  $('#tBack').onclick = function(){ showHome(); };
+  $('#tSearch').onclick = openSearch;
+  $('#tChap').onclick = openChapters;
+  $('#tSet').onclick = openSettings;
+  $('#tTools').onclick = openTools;
+  $('#cUser').onclick = function(){ S.showUser = !S.showUser; lsSet('pref_' + st.id, {showUser:S.showUser}); keepPosition(); };
+  $('#cDel').onclick = function(){ S.showDel = !S.showDel; keepPosition(); };
+  $('#cFont').onclick = function(){ lsSet('fsIdx', (lsGet('fsIdx', 1) + 1) % FS.length); applyFont(); };
+  var hl = $('#cHl'); if (hl) hl.onclick = function(){ S.highlight = ''; renderTop(); renderPage(true); };
+}
+function keepPosition(){
+  var first = S.visible[S.page * PS];
+  computeVisible(); renderTop();
+  if (first) jumpTo(first.id, true); else { S.page = Math.min(S.page, lastPage()); renderPage(); }
+}
+function pagerHtml(){
+  var lp = lastPage(), opts = '';
+  for (var p = 0; p <= lp; p++) opts += '<option value="' + p + '"' + (p === S.page ? ' selected' : '') + '>第 ' + (p + 1) + ' / ' + (lp + 1) + ' 頁</option>';
+  return '<div class="pager"><button class="btn sm" data-act="prev"' + (S.page <= 0 ? ' disabled' : '') + '>‹ 上一頁</button><select data-act="goto">' + opts + '</select><button class="btn sm" data-act="next"' + (S.page >= lp ? ' disabled' : '') + '>下一頁 ›</button></div>';
+}
+async function renderPage(keepScroll){
+  var st = S.story;
+  lsSet('page_' + st.id, S.page);
+  var slice = S.visible.slice(S.page * PS, (S.page + 1) * PS);
+  if (!slice.length) {
+    $('#view').innerHTML = '<div class="empty"><div class="big">🍃</div><p class="muted">這裡沒有可顯示的訊息。<br>試試打開上方的「我方訊息」或「回收區」。</p></div>';
+    return;
+  }
+  var texts = await getTexts(slice.map(function(m){ return m.id; }));
+  var html = pagerHtml();
+  slice.forEach(function(m){ html += msgHtml(m, texts[m.id] || ''); });
+  html += pagerHtml();
+  var y = window.scrollY;
+  $('#view').innerHTML = html;
+  window.scrollTo(0, keepScroll ? y : 0);
+}
+function msgHtml(m, text){
+  var role = roleOf(S.story, m.speaker);
+  return (m.chap ? '<h2 class="chap"><button class="chapbtn" data-act="chap" data-id="' + m.id + '">' + esc(m.chap) + ' <span class="small">⚙︎</span></button><div>' + badges(m) + '</div></h2>' : '') +
+    '<article class="msg role-' + role + (m.del ? ' is-del' : '') + '" id="m' + m.id + '"><div class="mh"><span class="who">' + esc(m.speaker) + '</span><span class="sp">' + esc(m.time.slice(5, 16)) + '</span>' +
+    (m.edited ? '<span class="badge">已編輯</span>' : '') + (m.del ? '<span class="badge">已刪除</span>' : '') +
+    '<button class="ib" data-act="menu" data-id="' + m.id + '" aria-label="選項">⋯</button></div><div class="mb">' + renderText(text, S.highlight) + '</div></article>';
+}
+function findLight(id){ for (var i = 0; i < S.light.length; i++) if (S.light[i].id === id) return S.light[i]; return null; }
+async function jumpTo(id, quiet){
+  var pos = -1, i;
+  for (i = 0; i < S.visible.length; i++) if (S.visible[i].id === id) { pos = i; break; }
+  if (pos < 0) {
+    var t = findLight(id);
+    for (i = 0; t && i < S.visible.length; i++) if (S.visible[i].idx >= t.idx) { pos = i; break; }
+  }
+  if (pos < 0) pos = Math.max(0, S.visible.length - 1);
+  S.page = Math.floor(pos / PS);
+  await renderPage();
+  var target = S.visible[pos], el = target && document.getElementById('m' + target.id);
+  if (el) {
+    var chap = el.previousElementSibling && el.previousElementSibling.classList.contains('chap') ? el.previousElementSibling : el;
+    var top = chap.getBoundingClientRect().top + window.scrollY - $('#top').offsetHeight - 8;
+    window.scrollTo(0, top);
+    if (!quiet) { el.classList.add('flash'); setTimeout(function(){ el.classList.remove('flash'); }, 1600); }
+  }
+}
+
+$('#view').addEventListener('click', function(e){
+  var b = e.target.closest('[data-act],[data-open]'); if (!b) return;
+  if (b.dataset.open) return openStory(b.dataset.open);
+  var act = b.dataset.act;
+  if (act === 'prev' && S.page > 0) { S.page--; renderPage(); }
+  if (act === 'next' && S.page < lastPage()) { S.page++; renderPage(); }
+  if (act === 'menu') msgMenu(+b.dataset.id);
+  if (act === 'chap') chapterEditor(findLight(+b.dataset.id));
+});
+$('#view').addEventListener('change', function(e){
+  if (e.target.dataset.act === 'goto') { S.page = +e.target.value; renderPage(); }
+});
+
+/* ---- 單則訊息選單 ---- */
+async function msgMenu(id){
+  var m = findLight(id); if (!m) return;
+  openModal('<h2>' + esc(m.speaker) + ' · ' + esc(m.time) + '</h2><div>' +
+    '<button class="list-btn" id="aEdit">✏️ 編輯文字</button>' +
+    '<button class="list-btn" id="aChap">🔖 ' + (m.chap ? '修改／移除章節標題' : '從這則開始新章節') + '</button>' +
+    '<button class="list-btn" id="aMerge">🔗 和下一則合併（修補被截斷的回覆）</button>' +
+    '<button class="list-btn" id="aCopy">📋 複製文字</button>' +
+    (m.del ? '<button class="list-btn" id="aRestore">↩️ 從回收區還原</button>' : '<button class="list-btn danger" id="aDel">🗑 刪除（移到回收區）</button>') +
+    '</div>');
+  $('#aEdit').onclick = function(){ closeModal(); editMsg(m); };
+  $('#aChap').onclick = async function(){
+    if (m.chap) { closeModal(); return chapterEditor(m); }
+    var v = await ask({title:'新章節', body:'這則訊息會成為新章節的第一則，章節會一直延續到下一個章節開頭為止。', input:'', placeholder:'例如：森林裡的相遇'});
+    if (v === null || !v.trim()) return;
+    m.chap = v.trim(); chapMeta(m); await saveMsg(m); await refreshStats(); renderPage(true); toast('已建立章節，可在 ☰ 裡設定網站資訊');
+  };
+  $('#aMerge').onclick = function(){ closeModal(); mergeNext(m); };
+  $('#aCopy').onclick = async function(){
+    var t = (await getTexts([m.id]))[m.id] || '';
+    try { await navigator.clipboard.writeText(t); toast('已複製'); } catch (e) { toast('這個環境不允許複製'); }
+    closeModal();
+  };
+  var d = $('#aDel'); if (d) d.onclick = async function(){ m.del = 1; await saveMsg(m); closeModal(); afterChange(); toast('已移到回收區'); };
+  var r = $('#aRestore'); if (r) r.onclick = async function(){ m.del = 0; await saveMsg(m); closeModal(); afterChange(); toast('已還原'); };
+}
+async function afterChange(){ await refreshStats(); var first = S.visible[S.page * PS]; computeVisible(); renderTop(); S.page = Math.min(S.page, lastPage()); await renderPage(true); }
+
+async function editMsg(m){
+  var el = document.getElementById('m' + m.id); if (!el) return;
+  var text = (await getTexts([m.id]))[m.id] || '';
+  var mb = el.querySelector('.mb');
+  mb.innerHTML = '<textarea class="edit"></textarea><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn sm" data-e="cancel">取消</button><button class="btn sm pri" data-e="save">儲存</button></div>';
+  var ta = mb.querySelector('textarea'); ta.value = text;
+  ta.style.height = Math.min(Math.max(240, ta.scrollHeight + 10), window.innerHeight * .7) + 'px';
+  ta.focus();
+  mb.querySelector('[data-e=cancel]').onclick = function(e){ e.stopPropagation(); renderPage(true); };
+  mb.querySelector('[data-e=save]').onclick = async function(e){
+    e.stopPropagation();
+    var v = ta.value.replace(/\s+$/, '');
+    if (v === text) return renderPage(true);
+    m.len = v.length; m.edited = 1; await saveMsg(m, v); await refreshStats(); renderPage(true); toast('已儲存');
+  };
+}
+async function mergeNext(m){
+  var i = S.light.indexOf(m), next = null;
+  for (var j = i + 1; j < S.light.length; j++) if (!S.light[j].del) { next = S.light[j]; break; }
+  if (!next) return toast('後面沒有訊息了');
+  var t = await getTexts([m.id, next.id]);
+  var preview = (t[next.id] || '').slice(0, 60);
+  var ok = await ask({title:'合併兩則訊息？', body:'會把下一則（' + esc(next.speaker) + ' · ' + esc(next.time) + '）接在這則後面，然後刪掉下一則。<br><br>下一則開頭：「' + esc(preview) + '…」', ok:'合併'});
+  if (!ok) return;
+  var merged = (t[m.id] || '') + '\n\n' + (t[next.id] || '');
+  m.len = merged.length; m.edited = 1; if (!m.chap && next.chap) m.chap = next.chap;
+  await saveMsg(m, merged); await hardDelete([next.id]);
+  S.light.splice(S.light.indexOf(next), 1);
+  await afterChange(); toast('已合併，記得檢查重複的句子');
+}
+
+/* ---- 章節 ---- */
+var SITE_CHARS = ['玄城凜夜', '艾蕾諾雅', '渡鴉', '玄城月影'];
+var STATUS = {todo:'未整理', doing:'整理中', done:'完成'};
+var ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
+function chapList(){ return S.light.filter(function(m){ return m.chap && !m.del; }); }
+function chapMeta(m){ if (!m.cm) m.cm = {status:'todo', adult:false, hidden:false, id:'', order:'', date:'', characters:null}; return m.cm; }
+function chapMsgs(m){
+  var i = S.light.indexOf(m), out = [];
+  for (var j = i; j < S.light.length; j++) {
+    var x = S.light[j];
+    if (j > i && x.chap && !x.del) break;
+    if (x.del || roleOf(S.story, x.speaker) === 'user') continue;
+    out.push(x);
+  }
+  return out;
+}
+function todayStr(){ var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function knownChars(){
+  var set = SITE_CHARS.slice();
+  S.light.forEach(function(m){ if (!/system|旁白|環境/i.test(m.speaker) && set.indexOf(m.speaker) < 0) set.push(m.speaker); });
+  return set;
+}
+function siteOf(st){
+  if (!st.site) {
+    var seen = {}; S.light.forEach(function(m){ seen[m.speaker] = 1; });
+    st.site = {kind:'chapters', series:'', prefix:'', start:1, sideChar:st.character || '', chars:SITE_CHARS.filter(function(c){ return seen[c]; })};
+  }
+  return st.site;
+}
+function cleanForSite(t){ return t.replace(/\\\s*$/gm, '').replace(/[ \t　]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim(); }
+async function chapterBody(m){
+  var msgs = chapMsgs(m), texts = await allTexts(msgs);
+  return msgs.map(function(x){ return cleanForSite(texts[x.id] || ''); }).filter(Boolean).join('\n\n');
+}
+function chapInfo(m){
+  var st = S.story, s = siteOf(st), c = chapMeta(m), pos = chapList().indexOf(m);
+  var order = c.order !== '' && c.order != null ? +c.order : (+s.start || 1) + Math.max(0, pos);
+  return {order:order, id:c.id || ((s.prefix || 'story') + '-' + order), date:c.date || todayStr(), chars:c.characters || s.chars, adult:!!c.adult, hidden:!!c.hidden};
+}
+function chapterJson(m, body){
+  var s = siteOf(S.story), i = chapInfo(m), o;
+  if (s.kind === 'side') o = {id:i.id, character:s.sideChar || i.chars[0] || '', title:m.chap, adult:i.adult, date:i.date, body:body};
+  else o = {id:i.id, series:s.series, order:i.order, title:m.chap, adult:i.adult, date:i.date, characters:i.chars, body:body};
+  if (i.hidden) o.hidden = true;
+  return o;
+}
+function badges(m){
+  var c = chapMeta(m);
+  return '<span class="badge st-' + c.status + '">' + STATUS[c.status] + '</span>' + (c.adult ? ' <span class="badge b18">18+</span>' : '') + (c.hidden ? ' <span class="badge">先隱藏</span>' : '');
+}
+
+function openChapters(){
+  var chs = chapList();
+  var done = chs.filter(function(m){ return chapMeta(m).status === 'done'; }).length;
+  openModal('<h2>章節 <span class="small muted">完成 ' + done + ' / ' + chs.length + '</span></h2>' + (chs.length ? '<div>' + chs.map(function(m){
+      var n = chapMsgs(m).reduce(function(a, x){ return a + x.len; }, 0);
+      return '<div class="list-btn"><div class="row" style="flex-wrap:nowrap"><button class="grow" data-j="' + m.id + '" style="border:none;background:none;text-align:left;padding:0;flex:1"><b>' + esc(m.chap) + '</b><div class="small muted">' + esc(m.time.slice(0, 10)) + ' · 約 ' + fmtNum(n) + ' 字</div><div>' + badges(m) + '</div></button><button class="btn sm" data-ce="' + m.id + '">設定</button></div></div>';
+    }).join('') + '</div>'
+    : '<p class="muted">還沒有章節。在任何一則訊息右上角按「⋯」→「從這則開始新章節」就能分章。</p>') +
+    '<div class="row" style="margin-top:12px"><button class="btn sm" id="jFirst">⇤ 最前面</button><button class="btn sm" id="jLast">最後面 ⇥</button>' + (chs.length ? '<button class="btn pri sm" id="jSite" style="margin-left:auto">🏰 匯出到黑曜石堡壘</button>' : '') + '</div>');
+  Array.prototype.forEach.call(document.querySelectorAll('[data-j]'), function(b){ b.onclick = function(){ closeModal(); jumpTo(+b.dataset.j); }; });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-ce]'), function(b){ b.onclick = function(){ chapterEditor(findLight(+b.dataset.ce)); }; });
+  $('#jFirst').onclick = function(){ closeModal(); S.page = 0; renderPage(); };
+  $('#jLast').onclick = function(){ closeModal(); S.page = lastPage(); renderPage().then(function(){ window.scrollTo(0, document.body.scrollHeight); }); };
+  var js = $('#jSite'); if (js) js.onclick = openSiteExport;
+}
+
+function charBoxes(cls, selected){
+  return knownChars().map(function(c){ return '<label class="pill"><input type="checkbox" class="' + cls + '" value="' + esc(c) + '"' + (selected.indexOf(c) >= 0 ? ' checked' : '') + '> ' + esc(c) + '</label>'; }).join('');
+}
+function checked(cls){ return Array.prototype.slice.call(document.querySelectorAll('.' + cls + ':checked')).map(function(x){ return x.value; }); }
+
+function chapterEditor(m){
+  var c = chapMeta(m), info = chapInfo(m), s = siteOf(S.story), msgs = chapMsgs(m), body = null;
+  var n = msgs.reduce(function(a, x){ return a + x.len; }, 0);
+  openModal('<h2>章節設定</h2><p class="small muted">本章 ' + msgs.length + ' 則（不含我方）· 約 ' + fmtNum(n) + ' 字</p>' +
+    '<div class="field"><label>章節標題</label><input type="text" id="eTitle" value="' + esc(m.chap) + '"></div>' +
+    '<div class="field"><label>整理狀態</label><div class="seg">' + Object.keys(STATUS).map(function(k){ return '<label><input type="radio" name="eSt" value="' + k + '"' + (c.status === k ? ' checked' : '') + '><span>' + STATUS[k] + '</span></label>'; }).join('') + '</div></div>' +
+    '<label class="opt"><input type="checkbox" id="eAdult"' + (c.adult ? ' checked' : '') + '><span class="grow">成人內容（18+）<div class="small muted">網站上讀者要先確認年齡才能看</div></span></label>' +
+    '<label class="opt"><input type="checkbox" id="eHidden"' + (c.hidden ? ' checked' : '') + '><span class="grow">上傳後先隱藏（不公開）</span></label>' +
+    '<div class="row" style="gap:10px"><div class="field" style="flex:1"><label>網址代號</label><input type="text" id="eId" value="' + esc(c.id) + '" placeholder="自動：' + esc(info.id) + '" autocapitalize="off"></div>' +
+    (s.kind === 'side' ? '' : '<div class="field" style="width:90px"><label>第幾章</label><input type="text" inputmode="numeric" id="eOrder" value="' + esc(c.order) + '" placeholder="' + info.order + '"></div>') + '</div>' +
+    '<div class="field"><label>發布日期</label><input type="text" id="eDate" value="' + esc(c.date) + '" placeholder="自動：今天（' + todayStr() + '）"></div>' +
+    (s.kind === 'side' ? '' : '<div class="field"><label>出場角色' + (c.characters ? '' : '（目前用存檔預設）') + '</label><div class="pills">' + charBoxes('eChar', info.chars) + '</div></div>') +
+    '<div class="row" style="margin-top:10px"><button class="btn pri sm" id="eSave">儲存</button><button class="btn sm" id="eJump">跳到這章</button><button class="btn sm" id="eCopy" disabled>準備內文中…</button><button class="btn sm" id="eDl">下載這章 JSON</button></div>' +
+    '<div class="row" style="margin-top:8px"><button class="btn sm pri" id="eWriter" disabled>✎ 送到寫作小幫手</button></div>' +
+    '<div class="row" style="margin-top:14px"><button class="btn sm danger" id="eRemove">移除章節（訊息保留）</button><button class="btn sm" id="eBack" style="margin-left:auto">‹ 回章節列表</button></div>');
+  chapterBody(m).then(function(b){ body = b; var e = $('#eCopy'); if (e) { e.disabled = false; e.textContent = '📋 複製內文'; } var w = $('#eWriter'); if (w) w.disabled = false; });
+  function collect(){
+    var id = $('#eId').value.trim(), date = $('#eDate').value.trim(), ord = $('#eOrder') ? $('#eOrder').value.trim() : c.order;
+    if (id && !ID_RE.test(id)) { toast('網址代號只能用英文、數字、- 和 _'); return false; }
+    if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('日期請照 2026-12-24 的格式'); return false; }
+    if (ord && !/^\d+$/.test(ord)) { toast('第幾章請填數字'); return false; }
+    var t = $('#eTitle').value.trim(); if (!t) { toast('章節標題不能空白'); return false; }
+    m.chap = t; c.id = id; c.date = date; c.order = ord;
+    c.status = (document.querySelector('[name=eSt]:checked') || {}).value || 'todo';
+    c.adult = $('#eAdult').checked; c.hidden = $('#eHidden').checked;
+    if ($('.eChar')) { var sel = checked('eChar'); c.characters = sel.join() === s.chars.join() ? null : sel; }
+    return true;
+  }
+  $('#eSave').onclick = async function(){ if (!collect()) return; await saveMsg(m); await refreshStats(); renderPage(true); toast('已儲存'); openChapters(); };
+  $('#eBack').onclick = openChapters;
+  $('#eJump').onclick = function(){ closeModal(); jumpTo(m.id); };
+  $('#eCopy').onclick = function(){
+    if (body === null) return;
+    navigator.clipboard.writeText(body).then(function(){ toast('已複製，可以貼到後台的「內文」'); }, function(){ toast('這個環境不允許複製'); });
+  };
+  $('#eWriter').onclick = function(){
+    if (body === null) return;
+    if (!collect()) return;
+    saveMsg(m).then(function(){ sendToWriter(m.chap, body); });
+  };
+  $('#eDl').onclick = async function(){
+    if (!collect()) return; await saveMsg(m);
+    var b = body === null ? await chapterBody(m) : body, o = chapterJson(m, b);
+    await shareOrDownload(o.id + '.json', JSON.stringify(o, null, 2), 'application/json');
+  };
+  $('#eRemove').onclick = async function(){
+    var ok = await ask({title:'移除這個章節？', body:'只會移除章節標題和設定，訊息都會保留，併入上一章。', ok:'移除', danger:true});
+    if (!ok) return chapterEditor(m);
+    m.chap = ''; delete m.cm; await saveMsg(m); await refreshStats(); renderPage(true); toast('已移除章節'); openChapters();
+  };
+}
+
+/* ---- 送到寫作小幫手：在小幫手裡新增一份草稿，然後切換過去 ---- */
+function sendToWriter(title, body){
+  var KEY = 'writer-drafts-v1', store;
+  try { store = JSON.parse(localStorage.getItem(KEY)); } catch (e) { store = null; }
+  if (!store || !Array.isArray(store.list)) store = {cur:null, list:[]};
+  var d = {id:'d' + Date.now() + Math.random().toString(36).slice(2, 5), text:body, updated:Date.now(), label:'劇情歸檔室｜' + title};
+  store.list.unshift(d); store.cur = d.id;
+  try { localStorage.setItem(KEY, JSON.stringify(store)); }
+  catch (e) { toast('小幫手的儲存空間滿了，請改用「複製內文」'); return; }
+  location.href = 'editor.html';
+}
+
+/* ---- 匯出到黑曜石堡壘 ---- */
+function openSiteExport(){
+  var st = S.story, s = siteOf(st), chs = chapList();
+  openModal('<h2>🏰 匯出到黑曜石堡壘</h2>' +
+    '<div class="field"><label>放到網站的哪裡</label><div class="seg"><label><input type="radio" name="xKind" value="chapters"' + (s.kind !== 'side' ? ' checked' : '') + '><span>故事章節（主線）</span></label><label><input type="radio" name="xKind" value="side"' + (s.kind === 'side' ? ' checked' : '') + '><span>角色故事</span></label></div></div>' +
+    '<div id="xKindMain"' + (s.kind === 'side' ? ' hidden' : '') + '>' +
+    '<div class="field"><label>所屬系列（要和網站後台的系列名稱一模一樣）</label><input type="text" id="xSeries" list="seriesList" value="' + esc(s.series) + '" placeholder="例如：大咒術師與小龍妻"><datalist id="seriesList"><option value="大咒術師與小龍妻"></datalist></div>' +
+    '<div class="field"><label>預設出場角色</label><div class="pills">' + charBoxes('xChar', s.chars) + '</div></div></div>' +
+    '<div id="xKindSide"' + (s.kind === 'side' ? '' : ' hidden') + '><div class="field"><label>主角</label><div class="pills">' + knownChars().map(function(c){ return '<label class="pill"><input type="radio" name="xSide" value="' + esc(c) + '"' + (s.sideChar === c ? ' checked' : '') + '> ' + esc(c) + '</label>'; }).join('') + '</div></div></div>' +
+    '<div class="row" style="gap:10px"><div class="field" style="flex:1"><label>網址代號開頭</label><input type="text" id="xPrefix" value="' + esc(s.prefix) + '" placeholder="例如：lg" autocapitalize="off"></div><div class="field" style="width:110px"><label>從第幾章開始</label><input type="text" inputmode="numeric" id="xStart" value="' + esc(s.start || 1) + '"></div></div>' +
+    '<p class="small muted">沒有另外設定的章節，網址代號會自動變成「開頭-章數」，例如 lg-5。</p>' +
+    '<h2 style="margin-top:18px">要匯出的章節</h2><div class="row" style="margin-bottom:6px"><button class="btn sm" id="xAll">全選</button><button class="btn sm" id="xDone">只選完成的</button><button class="btn sm" id="xNone">全不選</button></div>' +
+    '<div class="card" style="padding:2px 12px" id="xList"></div>' +
+    '<div class="row" style="margin-top:12px"><button class="btn pri" id="xZip" style="flex:1">📦 下載選取的章節（ZIP）</button></div>' +
+    '<p class="small muted">每章會變成一個 .json 檔，直接對應網站的格式。解壓縮後到 GitHub 的 <b id="xPath">content/' + (s.kind === 'side' ? 'side-stories' : 'chapters') + '</b> 資料夾，按 Add file → Upload files 上傳就會出現在網站上。也可以在章節設定裡用「複製內文」貼到後台。</p>');
+  var sel = {}; chs.forEach(function(m){ sel[m.id] = chapMeta(m).status === 'done'; });
+  function save(){
+    s.kind = (document.querySelector('[name=xKind]:checked') || {}).value || 'chapters';
+    s.series = $('#xSeries').value.trim(); s.prefix = $('#xPrefix').value.trim();
+    s.start = +$('#xStart').value || 1; s.chars = checked('xChar');
+    s.sideChar = (document.querySelector('[name=xSide]:checked') || {}).value || s.sideChar;
+  }
+  function list(){
+    save();
+    var ids = {};
+    $('#xList').innerHTML = chs.map(function(m){
+      var i = chapInfo(m), dup = ids[i.id]; ids[i.id] = 1;
+      return '<label class="opt"><input type="checkbox" class="xSel" value="' + m.id + '"' + (sel[m.id] ? ' checked' : '') + '><span class="grow"><b>' + esc(m.chap) + '</b><div class="small muted">' + esc(i.id) + '.json · ' + esc(i.date) + (dup ? ' · <span style="color:var(--del)">代號重複！</span>' : '') + '</div><div>' + badges(m) + '</div></span></label>';
+    }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('.xSel'), function(x){ x.onchange = function(){ sel[x.value] = x.checked; }; });
+    $('#xPath').textContent = 'content/' + (s.kind === 'side' ? 'side-stories' : 'chapters');
+    $('#xKindMain').hidden = s.kind === 'side'; $('#xKindSide').hidden = s.kind !== 'side';
+  }
+  list();
+  Array.prototype.forEach.call(document.querySelectorAll('[name=xKind],[name=xSide],.xChar'), function(x){ x.onchange = list; });
+  $('#xPrefix').oninput = list; $('#xStart').oninput = list;
+  $('#xAll').onclick = function(){ chs.forEach(function(m){ sel[m.id] = true; }); list(); };
+  $('#xNone').onclick = function(){ chs.forEach(function(m){ sel[m.id] = false; }); list(); };
+  $('#xDone').onclick = function(){ chs.forEach(function(m){ sel[m.id] = chapMeta(m).status === 'done'; }); list(); };
+  $('#xZip').onclick = async function(){
+    save();
+    if (s.prefix && !ID_RE.test(s.prefix)) return toast('網址代號開頭只能用英文、數字、- 和 _');
+    if (s.kind !== 'side' && !s.series) return toast('請填所屬系列');
+    var pick = chs.filter(function(m){ return sel[m.id]; });
+    if (!pick.length) return toast('還沒選任何章節');
+    var seen = {}, dup = pick.filter(function(m){ var id = chapInfo(m).id; if (seen[id]) return true; seen[id] = 1; return false; });
+    if (dup.length) return toast('有章節的網址代號重複，請先修改');
+    await putStory(st);
+    var prog = progressSheet('打包中…'), files = [];
+    for (var i = 0; i < pick.length; i++) {
+      var o = chapterJson(pick[i], await chapterBody(pick[i]));
+      files.push({name:o.id + '.json', text:JSON.stringify(o, null, 2)});
+      prog((i + 1) / pick.length, '已處理 ' + (i + 1) + ' / ' + pick.length + ' 章');
+    }
+    delete $('#modal').dataset.lock; closeModal();
+    var folder = s.kind === 'side' ? 'side-stories' : 'chapters';
+    await shareOrDownload(safeName((st.title || st.character) + ' ' + folder) + '.zip', makeZip(files), 'application/zip');
+  };
+}
+
+/* ---- 整理工具：尋找取代、錯字檢查 ---- */
+function openTools(){
+  openModal('<h2>🧹 整理工具</h2><div>' +
+    '<button class="list-btn" id="tlRep"><b>🔁 尋找與取代</b><div class="small muted">一次修改整個存檔，例如統一角色稱呼、刪掉固定的句子</div></button>' +
+    '<button class="list-btn" id="tlTypo"><b>🔎 AI 錯字檢查</b><div class="small muted">找出夾雜英文字母、名字被插字、簡體字、被截斷的回覆等可疑地方</div></button>' +
+    '</div>');
+  $('#tlRep').onclick = openReplace;
+  $('#tlTypo').onclick = openTypo;
+}
+async function eachText(filter, fn){
+  var map = {}; S.light.forEach(function(m){ if (filter(m)) map[m.id] = m; });
+  await new Promise(function(res, rej){
+    var r = store('texts').index('story').openCursor(S.story.id);
+    r.onsuccess = function(){ var c = r.result; if (!c) return res(); if (map[c.value.id]) fn(map[c.value.id], c.value.text); c.continue(); };
+    r.onerror = function(){ rej(r.error); };
+  });
+}
+/* 找出所有位置；若「取代為」本身包含「尋找」（例如 諾雅→艾蕾諾雅），已經是完整寫法的地方會自動跳過 */
+function findSmart(t, f, r){
+  var o = r.indexOf(f), pos = [], i = 0, p;
+  while ((p = t.indexOf(f, i)) >= 0) {
+    if (o >= 0 && p - o >= 0 && t.substr(p - o, r.length) === r) { i = p + f.length; continue; }
+    pos.push(p); i = p + f.length;
+  }
+  return pos;
+}
+function applyAt(t, pos, flen, r){
+  var out = '', i = 0;
+  pos.forEach(function(p){ out += t.slice(i, p) + r; i = p + flen; });
+  return out + t.slice(i);
+}
+function snip(t, p, len, rep){
+  var a = Math.max(0, p - 18), b = Math.min(t.length, p + len + 18);
+  var pre = esc(t.slice(a, p).replace(/\s+/g, ' ')), mid = esc(t.substr(p, len)), post = esc(t.slice(p + len, b).replace(/\s+/g, ' '));
+  return (a > 0 ? '…' : '') + pre + (rep === undefined ? '<mark>' + mid + '</mark>' : '<del>' + mid + '</del><mark>' + esc(rep) + '</mark>') + post + (b < t.length ? '…' : '');
+}
+
+function openReplace(){
+  var st = S.story;
+  openModal('<h2>🔁 尋找與取代</h2>' +
+    '<div class="field"><label>尋找</label><input type="text" id="rF" placeholder="例如：諾雅"></div>' +
+    '<div class="field"><label>取代為（留空＝刪除）</label><input type="text" id="rR" placeholder="例如：艾蕾諾雅"></div>' +
+    '<label class="opt"><input type="checkbox" id="rUser"><span class="grow">也改我方訊息</span></label>' +
+    '<p class="small muted">如果「取代為」裡面已經包含要找的字（像 諾雅→艾蕾諾雅），原本就寫成「艾蕾諾雅」的地方會自動跳過，不會變成「艾蕾艾蕾諾雅」。回收區的訊息不會被修改。</p>' +
+    '<div class="row"><button class="btn sm" id="rPrev">預覽</button><button class="btn pri sm" id="rGo" disabled>全部取代</button>' + (S.undo ? '<button class="btn sm" id="rUndo" style="margin-left:auto">↩️ 復原：' + esc(S.undo.label) + '</button>' : '') + '</div>' +
+    '<div id="rRes" style="margin-top:10px"></div>');
+  var found = null;
+  function opts(){ return {f:$('#rF').value, r:$('#rR').value, user:$('#rUser').checked}; }
+  function filt(o){ return function(m){ return !m.del && (o.user || roleOf(st, m.speaker) !== 'user'); }; }
+  ['rF', 'rR', 'rUser'].forEach(function(id){ $('#' + id).addEventListener('input', function(){ found = null; $('#rGo').disabled = true; $('#rRes').innerHTML = ''; }); });
+  $('#rPrev').onclick = async function(){
+    var o = opts(); if (!o.f) return toast('請輸入要尋找的字');
+    if (o.f === o.r) return toast('尋找和取代一樣');
+    $('#rRes').innerHTML = '<p class="muted">搜尋中…</p>';
+    var hits = [], total = 0;
+    await eachText(filt(o), function(m, t){ var pos = findSmart(t, o.f, o.r); if (pos.length) { total += pos.length; hits.push({m:m, t:t, pos:pos}); } });
+    hits.sort(function(a, b){ return a.m.idx - b.m.idx; });
+    found = {o:o, hits:hits, total:total};
+    if (!total) { $('#rRes').innerHTML = '<p class="muted">找不到「' + esc(o.f) + '」。</p>'; return; }
+    var shown = 0, html = '<p class="small muted">共 <b>' + fmtNum(total) + '</b> 處，在 ' + fmtNum(hits.length) + ' 則訊息裡' + (total > 40 ? '（以下列出前 40 處）' : '') + '</p>';
+    hits.some(function(h){ return h.pos.some(function(p){ if (shown++ >= 40) return true; html += '<div class="res">' + snip(h.t, p, o.f.length, o.r) + '</div>'; }); });
+    $('#rRes').innerHTML = html;
+    $('#rGo').disabled = false; $('#rGo').textContent = '全部取代 ' + fmtNum(total) + ' 處';
+  };
+  $('#rGo').onclick = async function(){
+    if (!found || !found.total) return;
+    var o = found.o;
+    var ok = await ask({title:'確定取代 ' + fmtNum(found.total) + ' 處？', body:'「' + esc(o.f) + '」→「' + esc(o.r || '（刪除）') + '」<br>取代完可以在這裡按「復原」還原。', ok:'取代'});
+    if (!ok) return openReplace();
+    var prog = progressSheet('取代中…'), undo = [];
+    for (var i = 0; i < found.hits.length; i += 300) {
+      var tx = db.transaction(['msgs', 'texts'], 'readwrite'), ms = tx.objectStore('msgs'), ts = tx.objectStore('texts');
+      found.hits.slice(i, i + 300).forEach(function(h){
+        var nt = applyAt(h.t, h.pos, o.f.length, o.r);
+        undo.push({m:h.m, text:h.t, len:h.m.len, edited:h.m.edited});
+        h.m.len = nt.length; h.m.edited = 1;
+        ms.put(h.m); ts.put({id:h.m.id, storyId:h.m.storyId, text:nt});
+      });
+      await done(tx);
+      prog((i + 300) / found.hits.length);
+    }
+    S.undo = {label:'「' + o.f + '」→「' + (o.r || '刪除') + '」', items:undo};
+    delete $('#modal').dataset.lock; closeModal();
+    await refreshStats(); renderPage(true); toast('已取代 ' + fmtNum(found.total) + ' 處');
+  };
+  var u = $('#rUndo'); if (u) u.onclick = async function(){
+    var ok = await ask({title:'復原上一次取代？', body:esc(S.undo.label) + '，共 ' + fmtNum(S.undo.items.length) + ' 則訊息會改回原本的文字。', ok:'復原'});
+    if (!ok) return openReplace();
+    var items = S.undo.items;
+    for (var i = 0; i < items.length; i += 300) {
+      var tx = db.transaction(['msgs', 'texts'], 'readwrite'), ms = tx.objectStore('msgs'), ts = tx.objectStore('texts');
+      items.slice(i, i + 300).forEach(function(x){ x.m.len = x.len; x.m.edited = x.edited; ms.put(x.m); ts.put({id:x.m.id, storyId:x.m.storyId, text:x.text}); });
+      await done(tx);
+    }
+    S.undo = null; await refreshStats(); renderPage(true); toast('已復原');
+  };
+}
+
+/* ---- AI 錯字檢查 ---- */
+var SIMP = {'这':'這','们':'們','说':'說','时':'時','还':'還','对':'對','没':'沒','么':'麼','让':'讓','发':'發','个':'個','过':'過','东':'東','间':'間','问':'問','见':'見','觉':'覺','认':'認','无':'無','与':'與','将':'將','样':'樣','边':'邊','从':'從','关':'關','头':'頭','声':'聲','该':'該','现':'現','两':'兩','爱':'愛','听':'聽','话':'話','门':'門','开':'開','来':'來','会':'會','为':'為','实':'實','经':'經','种':'種','应':'應','动':'動','样':'樣','气':'氣','进':'進','钟':'鐘','后':'後'};
+var TERM_SUFFIX = '級點杯罩型字號位檔牌恤區段組隊門槽卡幣服光版罩';
+var TYPO = {latin:'夾雜英文字母', name:'名字被插字', simp:'疑似簡體字', dup:'重複的字', bad:'亂碼', quote:'引號沒有成對', cut:'回覆可能被截斷'};
+function reEsc(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+function typoScan(m, t, names, out){
+  var r, re;
+  re = /([一-鿿])([A-Za-z]{1,2})(?=[一-鿿])/g;
+  while ((r = re.exec(t))) out.push({m:m, type:'latin', match:r[1] + r[2], pos:r.index, fix:r[1], key:r[2] + t.charAt(r.index + 1 + r[2].length)});
+  names.forEach(function(n){
+    var ch = n.split('').map(reEsc), own = reEsc(n);
+    var gap = '[A-Za-z0-9「」『』（）()*.．…\\s' + own + ']{1,4}?';
+    var rx = new RegExp(ch.map(function(c, i){ return i ? '(?:' + gap + ')?' + c : c; }).join(''), 'g');
+    while ((r = rx.exec(t))) if (r[0] !== n && r[0].length <= n.length + 4) out.push({m:m, type:'name', match:r[0], pos:r.index, fix:n});
+  });
+  re = /[这们说时还对没么让发个过东间问见觉认无与将样边从关头声该现两爱听话门开来会为实经种应动气进钟]/g;
+  var kana = (t.match(/[\u3040-\u30ff]/g) || []).length;
+  if (!(kana >= 20 && kana / t.length > 0.3)) {
+    while ((r = re.exec(t))) {
+      var ls = t.lastIndexOf('\n', r.index) + 1, le = t.indexOf('\n', r.index);
+      if (/[\u3040-\u30ff]/.test(t.slice(ls, le < 0 ? t.length : le))) continue;
+      out.push({m:m, type:'simp', match:r[0], pos:r.index, fix:SIMP[r[0]]});
+    }
+  }
+  re = /(的|了|妳|你|她|他|我|和|就|也|把|被)\1/g;
+  while ((r = re.exec(t))) out.push({m:m, type:'dup', match:r[0], pos:r.index, fix:r[1]});
+  re = /\uFFFD+/g;
+  while ((r = re.exec(t))) out.push({m:m, type:'bad', match:r[0], pos:r.index, fix:''});
+  if (roleOf(S.story, m.speaker) === 'char') {
+    var op = (t.match(/「/g) || []).length, cl = (t.match(/」/g) || []).length;
+    if (op !== cl) { var lp = op > cl ? t.lastIndexOf('「') : t.lastIndexOf('」'); out.push({m:m, type:'quote', match:t.substr(lp, 12), pos:lp, fix:null}); }
+    var tt = t.replace(/\s+$/, '');
+    if (tt.length > 200 && !/[。！？!?」』…～~*）)\.—\-]$/.test(tt)) out.push({m:m, type:'cut', match:tt.slice(-12), pos:tt.length - 12, fix:null});
+  }
+}
+async function openTypo(){
+  var st = S.story;
+  openModal('<h2>🔎 AI 錯字檢查</h2><p class="muted">掃描中…</p>');
+  var names = knownChars().filter(function(n){ return n.length >= 3 && /^[一-鿿]+$/.test(n); });
+  var items = [], ign = st.ignore || {};
+  await eachText(function(m){ return !m.del && roleOf(st, m.speaker) !== 'user'; }, function(m, t){ typoScan(m, t, names, items); });
+  var nameAt = {}, cutAt = {};
+  items.forEach(function(x){ if (x.type === 'name') for (var k = 0; k < x.match.length; k++) nameAt[x.m.id + ':' + (x.pos + k)] = 1; if (x.type === 'cut') cutAt[x.m.id] = 1; });
+  var keyCount = {}, allow = lsGet('allowTerms', []);
+  items.forEach(function(x){ if (x.key) keyCount[x.key] = (keyCount[x.key] || 0) + 1; });
+  items = items.filter(function(x){
+    if (x.type === 'latin') {
+      if (nameAt[x.m.id + ':' + (x.pos + 1)]) return false;
+      if (keyCount[x.key] >= 2 || allow.indexOf(x.key) >= 0 || TERM_SUFFIX.indexOf(x.key.slice(-1)) >= 0) return false;
+    }
+    if (x.type === 'quote' && cutAt[x.m.id]) return false;
+    return !ign[x.m.id + '|' + x.type + '|' + x.match];
+  });
+  items.sort(function(a, b){ return a.m.idx - b.m.idx || a.pos - b.pos; });
+  var filter = '';
+  async function ensureHtml(list, force){
+    var need = list.filter(function(x){ return force || !x.html; });
+    if (!need.length) return;
+    var texts = await getTexts(need.map(function(x){ return x.m.id; }).filter(function(v, i, a){ return a.indexOf(v) === i; }));
+    need.forEach(function(x){ var t = texts[x.m.id]; if (t !== undefined) x.html = snip(t, x.pos, x.match.length); });
+  }
+  async function draw(){
+    await ensureHtml((filter ? items.filter(function(x){ return x.type === filter; }) : items).slice(0, 150));
+    var counts = {}; items.forEach(function(x){ counts[x.type] = (counts[x.type] || 0) + 1; });
+    var list = filter ? items.filter(function(x){ return x.type === filter; }) : items;
+    var html = '<h2>🔎 AI 錯字檢查 <span class="small muted">' + fmtNum(items.length) + ' 處</span></h2>';
+    if (!items.length) { openModal(html + '<p class="muted">沒有找到可疑的地方 🎉</p>'); return; }
+    html += '<div class="pills" style="margin-bottom:8px"><button class="chip' + (filter ? '' : ' on') + '" data-f="">全部</button>' + Object.keys(TYPO).filter(function(k){ return counts[k]; }).map(function(k){ return '<button class="chip' + (filter === k ? ' on' : '') + '" data-f="' + k + '">' + TYPO[k] + ' ' + counts[k] + '</button>'; }).join('') + '</div>';
+    html += '<p class="small muted">「重複的字」和「簡體字」偶爾會誤判，請看過再改。含有日文假名的訊息和段落會自動略過簡體字檢查；像「S級」「G點」這類出現兩次以上的英文用法也會自動略過。「被截斷」可以跳過去，用「⋯ → 和下一則合併」修補。</p>';
+    html += list.slice(0, 150).map(function(x){
+      var i = items.indexOf(x);
+      return '<div class="res"><div class="small muted">' + TYPO[x.type] + ' · ' + esc(x.m.time.slice(0, 16)) + '</div><div>' + (x.html || '') + '</div><div class="row" style="margin-top:6px"><button class="btn sm" data-go="' + i + '">跳過去</button>' +
+        (x.fix !== null ? '<button class="btn sm pri" data-fix="' + i + '">改成「' + esc(x.fix || '（刪除）') + '」</button>' : '') + (x.key ? '<button class="btn sm" data-allow="' + i + '">「' + esc(x.key) + '」是正確用法</button>' : '') + '<button class="btn sm" data-ign="' + i + '">忽略</button></div></div>';
+    }).join('') + (list.length > 150 ? '<p class="small muted">只列前 150 處，修完再重新檢查可以看到後面的。</p>' : '');
+    openModal(html);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-f]'), function(b){ b.onclick = function(){ filter = b.dataset.f; draw(); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function(b){ b.onclick = function(){ var x = items[+b.dataset.go]; S.highlight = x.match.trim(); closeModal(); computeVisible(); renderTop(); jumpTo(x.m.id); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-allow]'), function(b){ b.onclick = function(){
+      var x = items[+b.dataset.allow], allow = lsGet('allowTerms', []);
+      if (allow.indexOf(x.key) < 0) allow.push(x.key); lsSet('allowTerms', allow);
+      items = items.filter(function(y){ return y.key !== x.key; }); toast('以後不會再把「' + x.key + '」當成錯字'); draw();
+    }; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-ign]'), function(b){ b.onclick = async function(){ var x = items[+b.dataset.ign]; ign[x.m.id + '|' + x.type + '|' + x.match] = 1; st.ignore = ign; await putStory(st); items.splice(items.indexOf(x), 1); draw(); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-fix]'), function(b){ b.onclick = async function(){
+      var x = items[+b.dataset.fix], t = (await getTexts([x.m.id]))[x.m.id] || '';
+      var p = t.substr(x.pos, x.match.length) === x.match ? x.pos : t.indexOf(x.match, Math.max(0, x.pos - 80));
+      if (p < 0) p = t.indexOf(x.match);
+      if (p < 0) { toast('這裡已經改過了'); items.splice(items.indexOf(x), 1); return draw(); }
+      var nt = t.slice(0, p) + x.fix + t.slice(p + x.match.length), delta = x.fix.length - x.match.length;
+      x.m.len = nt.length; x.m.edited = 1; await saveMsg(x.m, nt);
+      var same = items.filter(function(y){ return y !== x && y.m === x.m; });
+      same.forEach(function(y){ if (y.pos > p) y.pos += delta; });
+      items.splice(items.indexOf(x), 1); await ensureHtml(same, true); toast('已修正'); renderPage(true); draw();
+    }; });
+  }
+  draw();
+}
+
+/* ---- ZIP（不壓縮，免外部函式庫） ---- */
+var CRC_T = (function(){ var t = new Uint32Array(256); for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b){ var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function makeZip(files){
+  var enc = new TextEncoder(), parts = [], central = [], offset = 0, d = new Date();
+  var dt = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dd = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  files.forEach(function(f){
+    var nm = enc.encode(f.name), data = enc.encode(f.text), crc = crc32(data);
+    var h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(10, dt, true); h.setUint16(12, dd, true);
+    h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, nm.length, true);
+    parts.push(h.buffer, nm, data);
+    var c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(12, dt, true); c.setUint16(14, dd, true);
+    c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, nm.length, true); c.setUint32(42, offset, true);
+    central.push(c.buffer, nm);
+    offset += 30 + nm.length + data.length;
+  });
+  var csize = central.reduce(function(a, b){ return a + b.byteLength; }, 0);
+  var e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, csize, true); e.setUint32(16, offset, true);
+  return new Blob(parts.concat(central, [e.buffer]), {type:'application/zip'});
+}
+
+/* ---- 搜尋 ---- */
+function openSearch(){
+  openModal('<h2>搜尋這個存檔</h2><div class="field"><input type="search" id="sq" placeholder="輸入關鍵字，例如：月隱草" value="' + esc(S.highlight || '') + '"></div><div class="row"><button class="btn pri sm" id="sGo">搜尋</button><span class="small muted">只搜尋目前顯示中的訊息</span></div><div id="sRes" style="margin-top:10px"></div>');
+  var inp = $('#sq'); setTimeout(function(){ inp.focus(); }, 50);
+  var go = async function(){
+    var q = inp.value.trim(); if (!q) return;
+    var box = $('#sRes'); box.innerHTML = '<p class="muted">搜尋中…</p>';
+    var vis = {}; S.visible.forEach(function(m){ vis[m.id] = m; });
+    var res = [], ql = q.toLowerCase(), total = 0;
+    await new Promise(function(resolve, reject){
+      var r = store('texts').index('story').openCursor(S.story.id);
+      r.onsuccess = function(){
+        var c = r.result; if (!c) return resolve();
+        var v = c.value;
+        if (vis[v.id]) {
+          var low = v.text.toLowerCase(), p = low.indexOf(ql);
+          if (p >= 0) { total++; if (res.length < 200) res.push({id:v.id, snip:v.text.slice(Math.max(0, p - 30), p + q.length + 40), m:vis[v.id]}); }
+        }
+        c.continue();
+      };
+      r.onerror = function(){ reject(r.error); };
+    });
+    res.sort(function(a, b){ return a.m.idx - b.m.idx; });
+    if (!res.length) { box.innerHTML = '<p class="muted">找不到「' + esc(q) + '」。</p>'; return; }
+    box.innerHTML = '<p class="small muted">共 ' + total + ' 則' + (total > 200 ? '（只列前 200 則）' : '') + '</p>' + res.map(function(r){
+      var s = esc(r.snip.replace(/\*/g, '').replace(/\s+/g, ' ')).split(esc(q)).join('<mark>' + esc(q) + '</mark>');
+      return '<button class="res" data-r="' + r.id + '"><span class="small muted">' + esc(r.m.time.slice(0, 16)) + ' · ' + esc(r.m.speaker) + '</span><br>…' + s + '…</button>';
+    }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('[data-r]'), function(b){ b.onclick = function(){ S.highlight = q; closeModal(); renderTop(); jumpTo(+b.dataset.r); }; });
+  };
+  $('#sGo').onclick = go;
+  inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') go(); });
+}
+
+/* ---- 設定 / 匯出 ---- */
+function openSettings(){
+  var st = S.story, counts = {}, delCount = 0;
+  S.light.forEach(function(m){ if (m.del) { delCount++; return; } counts[m.speaker] = (counts[m.speaker] || 0) + 1; });
+  var sps = Object.keys(counts).sort(function(a, b){ return counts[b] - counts[a]; });
+  openModal('<h2>存檔設定</h2>' +
+    '<div class="field"><label>標題</label><input type="text" id="fTitle" value="' + esc(st.title || '') + '"></div>' +
+    '<div class="field"><label>標籤（用逗號或空白分開）</label><input type="text" id="fTags" value="' + esc(st.tags || '') + '" placeholder="例如：主線 甜 虐"></div>' +
+    '<div class="field"><label>劇情摘要／備註</label><textarea id="fSum" rows="4">' + esc(st.summary || '') + '</textarea></div>' +
+    '<button class="btn pri sm" id="fSave">儲存</button>' +
+    '<h2 style="margin-top:22px">說話者</h2><div class="card" style="padding:4px 12px">' + sps.map(function(sp){
+      var isU = roleOf(st, sp) === 'user';
+      return '<div class="opt"><label class="grow"><input type="checkbox" class="uchk" value="' + esc(sp) + '"' + (isU ? ' checked' : '') + '> ' + esc(sp) + ' <span class="small muted">' + fmtNum(counts[sp]) + ' 則' + (isU ? '・我方' : '') + '</span></label><button class="btn sm danger" data-delsp="' + esc(sp) + '">全部刪除</button></div>';
+    }).join('') + '</div><p class="small muted">勾選＝我方訊息（可用上方按鈕一鍵隱藏）。「全部刪除」會把這個說話者的訊息移到回收區，可以再還原。</p>' +
+    '<button class="btn pri" id="xSiteBtn" style="width:100%;margin-top:22px">🏰 匯出章節到黑曜石堡壘</button>' +
+    '<h2 style="margin-top:22px">匯出整份</h2>' +
+    '<label class="opt"><input type="checkbox" id="xChap" checked><span class="grow">包含章節標題</span></label>' +
+    '<label class="opt"><input type="checkbox" id="xStar" checked><span class="grow">移除 * 星號</span></label>' +
+    '<label class="opt"><input type="checkbox" id="xName"><span class="grow">每則前面加說話者名字</span></label>' +
+    '<label class="opt"><input type="checkbox" id="xTime"><span class="grow">每則前面加時間</span></label>' +
+    '<label class="opt"><input type="checkbox" id="xUser"><span class="grow">包含我方訊息</span></label>' +
+    '<div class="row" style="margin-top:10px"><button class="btn pri sm" id="xTxt">📄 匯出整理後的 TXT</button><button class="btn sm" id="xJson">💾 備份 JSON</button></div>' +
+    '<p class="small muted">TXT 適合閱讀或放到網站；JSON 是完整備份（含章節、編輯、回收區），換手機或清資料前一定要存。</p>' +
+    '<h2 style="margin-top:22px">清理</h2><div>' +
+    '<button class="list-btn" id="xMore">＋ 匯入更多 txt 到這個存檔</button>' +
+    '<button class="list-btn danger" id="xPurge">清空回收區（' + fmtNum(delCount) + ' 則，無法復原）</button>' +
+    '<button class="list-btn danger" id="xKill">刪除整個存檔</button></div>');
+
+  $('#fSave').onclick = async function(){
+    st.title = $('#fTitle').value.trim(); st.tags = $('#fTags').value.trim(); st.summary = $('#fSum').value.trim();
+    await putStory(st); renderTop(); toast('已儲存');
+  };
+  Array.prototype.forEach.call(document.querySelectorAll('.uchk'), function(c){
+    c.onchange = async function(){
+      var set = st.userSpeakers || [];
+      if (c.checked) { if (set.indexOf(c.value) < 0) set.push(c.value); } else set = set.filter(function(x){ return x !== c.value; });
+      st.userSpeakers = set; await refreshStats(); computeVisible(); renderTop(); S.page = Math.min(S.page, lastPage()); renderPage(true);
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-delsp]'), function(b){
+    b.onclick = async function(){
+      var sp = b.dataset.delsp;
+      var ok = await ask({title:'刪除「' + sp + '」的所有訊息？', body:'共 ' + fmtNum(counts[sp]) + ' 則會移到回收區，之後還能還原。', ok:'刪除', danger:true});
+      if (!ok) return;
+      var list = S.light.filter(function(m){ return !m.del && m.speaker === sp; });
+      list.forEach(function(m){ m.del = 1; });
+      for (var i = 0; i < list.length; i += 2000) await putLights(list.slice(i, i + 2000));
+      await afterChange(); toast('已刪除 ' + fmtNum(list.length) + ' 則');
+    };
+  });
+  $('#xTxt').onclick = exportTxt;
+  $('#xSiteBtn').onclick = openSiteExport;
+  $('#xJson').onclick = exportJson;
+  $('#xMore').onclick = function(){ closeModal(); $('#fileTxt').click(); };
+  $('#xPurge').onclick = async function(){
+    if (!delCount) return toast('回收區是空的');
+    var ok = await ask({title:'清空回收區？', body:'這 ' + fmtNum(delCount) + ' 則會永久刪除，可以騰出儲存空間。', ok:'永久刪除', danger:true});
+    if (!ok) return;
+    var ids = S.light.filter(function(m){ return m.del; }).map(function(m){ return m.id; });
+    for (var i = 0; i < ids.length; i += 2000) await hardDelete(ids.slice(i, i + 2000));
+    S.light = S.light.filter(function(m){ return !m.del; });
+    S.showDel = false; await afterChange(); toast('回收區已清空');
+  };
+  $('#xKill').onclick = async function(){
+    var v = await ask({title:'刪除整個存檔？', body:'輸入存檔標題「' + esc(st.title || st.character) + '」確認。建議先備份 JSON。', input:'', ok:'刪除', danger:true});
+    if (v === null) return;
+    if (v.trim() !== (st.title || st.character)) return toast('標題不一致，已取消');
+    await deleteStory(st.id); lsSet('page_' + st.id, 0); toast('已刪除'); showHome();
+  };
+}
+async function allTexts(list, onP){
+  var out = {};
+  for (var i = 0; i < list.length; i += 500) {
+    var part = await getTexts(list.slice(i, i + 500).map(function(m){ return m.id; }));
+    for (var k in part) out[k] = part[k];
+    if (onP) onP((i + 500) / list.length);
+  }
+  return out;
+}
+function safeName(s){ return (s || '劇情').replace(/[\\/:*?"<>|&#'()]/g, ' ').replace(/\s+/g, ' ').trim(); }
+async function exportTxt(){
+  var st = S.story, o = {chap:$('#xChap').checked, star:$('#xStar').checked, name:$('#xName').checked, time:$('#xTime').checked, user:$('#xUser').checked};
+  var list = S.light.filter(function(m){ return !m.del && (o.user || roleOf(st, m.speaker) !== 'user'); });
+  var prog = progressSheet('整理 TXT 中…');
+  var texts = await allTexts(list, function(p){ prog(p * .95); });
+  var parts = ['《' + (st.title || st.character) + '》'];
+  if (st.summary) parts.push(st.summary);
+  list.forEach(function(m){
+    if (o.chap && m.chap) parts.push('\n━━━━━━━━━━\n' + m.chap + '\n━━━━━━━━━━');
+    var head = (o.time ? '[' + m.time + '] ' : '') + (o.name ? m.speaker + '：' : '');
+    parts.push(head + (head && !o.time ? '' : head ? '\n' : '') + cleanForExport(texts[m.id] || '', o.star));
+  });
+  delete $('#modal').dataset.lock; closeModal();
+  await shareOrDownload(safeName(st.title || st.character) + '.txt', parts.join('\n\n'), 'text/plain;charset=utf-8');
+}
+async function exportJson(){
+  var st = S.story, prog = progressSheet('建立備份中…');
+  var texts = await allTexts(S.light, function(p){ prog(p * .95); });
+  var data = {app:'story-archive', version:1, exported:new Date().toISOString(),
+    story:{title:st.title, character:st.character, userSpeakers:st.userSpeakers, tags:st.tags, summary:st.summary, created:st.created, files:st.files},
+    messages:S.light.map(function(m){ return {time:m.time, speaker:m.speaker, idx:m.idx, del:m.del, chap:m.chap, cm:m.cm || null, edited:m.edited, k:m.k, text:texts[m.id] || ''}; })};
+  delete $('#modal').dataset.lock; closeModal();
+  var d = new Date(), stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+  await shareOrDownload(safeName(st.title || st.character) + '_備份_' + stamp + '.json', JSON.stringify(data), 'application/json');
+}
+
+/* ================= 啟動 ================= */
+openDB().then(function(d){ db = d; showHome(); }).catch(function(){
+  $('#view').innerHTML = '<div class="empty"><div class="big">⚠️</div><p>這個瀏覽器無法使用本機資料庫（可能是無痕模式）。請改用一般模式開啟。</p></div>';
+});
+</script>
+</body>
+</html>
