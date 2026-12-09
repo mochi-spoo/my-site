@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>凜夜，今晚不接委託</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tender otome visual novel, one winter night in 黑曜石堡壘
+   IDEA: a phone-held love-game screen; the user's own art is the whole picture
+   PICTURE: full 2:3 painted scene, 凜夜 seated in it, CG cut-ins at the key moments
+   COLOUR and TYPE: night navy and curse purple from the art, gold frame trims; Noto Serif TC names and title, LXGW WenKai TC lines
+   LAYOUT: portrait stage pinned top, ornate dialogue box with 諾雅's portrait at the bottom, blurred art fills any spare space */
+:root{color-scheme:dark;--sw:min(100vw,calc(100dvh * 2 / 3));--ink:#f3f0fa;--mute:#b4afcf;--gold:#ecd39e;--rin:#d2bfff;--noa:#ffbb93}
+@supports not (height:100dvh){:root{--sw:min(100vw,calc(100vh * 2 / 3))}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#06060d;overflow:hidden}
+body{color:var(--ink);font:17px/1.7 "LXGW WenKai TC","Noto Serif TC",serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+#app{position:fixed;inset:0;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#blur{position:absolute;inset:-60px;background:#0b0b18 center/cover no-repeat;filter:blur(30px) brightness(.42) saturate(1.25)}
+#stage{position:absolute;left:50%;top:0;width:var(--sw);aspect-ratio:2/3;transform:translateX(-50%);overflow:hidden;box-shadow:0 0 90px #000;-webkit-mask-image:linear-gradient(#000 calc(100% - 64px),transparent);mask-image:linear-gradient(#000 calc(100% - 64px),transparent);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+#cam{position:absolute;inset:0;transition:transform 1.2s cubic-bezier(.3,.7,.2,1)}
+.lay{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;display:block}
+#bgA,#bgB{opacity:0;transition:opacity .8s}
+#dim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,6,18,.25),rgba(6,6,18,.55));opacity:0;transition:opacity .45s;pointer-events:none}
+#dim.on{opacity:1}
+#rinW{position:absolute;left:-2%;width:104%;bottom:-3%;opacity:0;transform:translateY(2.5%);transition:opacity .45s,transform .45s;pointer-events:none;filter:drop-shadow(0 0 18px rgba(0,0,0,.55))}
+#rinW.on{opacity:1;transform:none}
+#rinW img{width:100%;display:block}
+#hots{position:absolute;inset:0}
+.hot{position:absolute;border:0;background:transparent;padding:0;cursor:pointer;border-radius:44%;touch-action:none;-webkit-touch-callout:none}
+.hot.live::after{content:"";position:absolute;inset:6%;border-radius:50%;box-shadow:0 0 0 2px rgba(255,236,200,.85),0 0 26px 8px rgba(255,196,140,.42);animation:pulse 2.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.22;transform:scale(.92)}50%{opacity:1;transform:scale(1.03)}}
+.hot:focus-visible{outline:2px solid var(--gold);outline-offset:-4px}
+.fx{position:absolute;pointer-events:none;opacity:0}
+#steam{left:87%;top:44%;width:8%;height:7%}
+#steam i,#smoke i{position:absolute;bottom:0;width:30%;height:100%;border-left:2px solid rgba(255,255,255,.75);border-radius:50%;filter:blur(1px);animation:rise 2.6s ease-in-out infinite}
+#steam i:nth-child(1){left:20%}#steam i:nth-child(2){left:55%;animation-delay:1.2s}
+@keyframes rise{0%{opacity:0;transform:translateY(20%) skewX(10deg)}40%{opacity:.8}100%{opacity:0;transform:translateY(-55%) skewX(-14deg)}}
+#spark{left:47%;top:34.5%;width:7%;height:5%;border-radius:50%;background:radial-gradient(circle,#fff6d6 0,#ffb46a 30%,rgba(255,140,80,.35) 55%,transparent 72%);filter:blur(.5px)}
+#smoke{left:49.6%;top:31%;width:2.4%;height:7%}
+#smoke.go{animation:fade 2.4s ease-out forwards}
+@keyframes fade{0%{opacity:.9}100%{opacity:0;transform:translateY(-30%)}}
+#cg{opacity:0;transition:opacity .9s}#cg.on{opacity:1}
+#black{position:absolute;inset:0;background:#05050c;opacity:0;transition:opacity 1.2s;pointer-events:none}#black.on{opacity:1}
+#endSky{position:absolute;left:0;top:0;width:100%;height:46%;border:0;background:transparent;display:none;cursor:crosshair}
+#shots{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.shot{position:absolute;width:22%;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#fff 80%,#fff);transform-origin:right center;transform:rotate(22deg);animation:shoot 1.5s ease-out forwards;box-shadow:0 0 8px #cfe6ff}
+@keyframes shoot{0%{opacity:0;translate:-40% -20%}20%{opacity:1}100%{opacity:0;translate:40% 30%}}
+#toast{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,-8px);width:max-content;max-width:92%;padding:7px 16px 7px 10px;border-radius:999px;background:rgba(10,10,26,.86);box-shadow:0 0 0 1px rgba(236,211,158,.45);font-size:15px;line-height:1.45;display:flex;align-items:center;gap:8px;opacity:0;pointer-events:none;transition:opacity .4s,transform .4s;z-index:4}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast img{width:22px;height:22px}
+#toast b{color:var(--gold)}
+#ui{visibility:hidden;position:absolute;left:50%;bottom:0;width:var(--sw);transform:translateX(-50%);padding:0 8px max(10px,env(safe-area-inset-bottom));z-index:5}
+#box{position:relative;min-height:176px;border:22px solid transparent;border-image:var(--ui-box) 56 fill / 22px stretch;padding:14px 10px 14px}
+#box.talk{cursor:pointer}
+#ava{position:absolute;left:-16px;bottom:calc(100% + 12px);width:120px;height:120px;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s;-webkit-mask-image:linear-gradient(#000 80%,transparent 100%);mask-image:linear-gradient(#000 80%,transparent 100%)}
+#ava.on{opacity:1;transform:none}
+#name{position:absolute;top:-52px;left:-8px;min-width:118px;padding:0 18px;border:12px solid transparent;border-image:var(--ui-name) 40 fill / 12px stretch;font:600 16px/30px "Noto Serif TC",serif;text-align:center;color:var(--gold);opacity:0;transition:opacity .2s,left .3s}
+#name.on{opacity:1}#name.withAva{left:100px}
+#name.rin{color:var(--rin)}#name.noa{color:var(--noa)}
+#txt{min-height:64px;font-size:17.5px;line-height:1.75;text-wrap:pretty}
+#txt.nar{color:#dcd7ee}
+#tap{position:absolute;right:2px;bottom:-6px;color:var(--gold);font-size:13px;opacity:0}
+#tap.on{opacity:.9;animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(3px)}}
+#opts{display:grid;gap:6px;margin-top:6px}
+#opts:empty{display:none}
+#opts.row{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opt{position:relative;overflow:hidden;min-height:52px;padding:0 6px;border:14px solid transparent;border-image:var(--ui-opt) 46 fill / 14px stretch;background:none;cursor:pointer;font-size:16px;line-height:1.35;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.opt:hover:not(:disabled){filter:brightness(1.25)}
+.opt:disabled{opacity:.5;cursor:default}
+.opt small{color:var(--gold);font-size:13px;flex:none}
+.opt:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.hold{touch-action:none;-webkit-user-select:none;user-select:none}
+.hold i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,rgba(255,170,100,.12),rgba(255,170,100,.55));pointer-events:none}
+.hold span{position:relative}
+.endc{max-height:min(58dvh,520px);overflow:auto;padding-right:4px;cursor:default}
+.endc h2{font:900 clamp(26px,7vw,36px)/1.2 "Noto Serif TC",serif;margin:0 0 4px;color:var(--ink)}
+.endc p{margin:2px 0;color:#d8d3ec}
+.endc .meta{font-size:14px;color:var(--mute)}
+.moms{list-style:none;padding:0;margin:8px 0 4px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;font-size:14.5px}
+.moms li{color:var(--mute);line-height:1.4;display:flex;gap:6px;align-items:flex-start}
+.moms li img{width:16px;height:16px;margin-top:2px;flex:none}
+.moms li.got{color:var(--noa)}
+.moms small{display:block;font-size:12.5px;opacity:.85}
+.go #ui{visibility:visible}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.acts .opt{font-size:15px;padding:0 2px}
+#gal h3{font:600 18px "Noto Serif TC",serif;margin:18px auto 8px;max-width:640px;color:var(--gold)}
+#gal .moms{max-width:640px;margin:0 auto}
+#title{position:absolute;left:50%;top:0;width:var(--sw);height:100%;transform:translateX(-50%);z-index:8;display:flex;flex-direction:column;align-items:center;padding:max(9vh,env(safe-area-inset-top)) 20px max(4vh,env(safe-area-inset-bottom));text-align:center;background:linear-gradient(180deg,rgba(6,6,16,.55),rgba(6,6,16,0) 34%,rgba(6,6,16,0) 58%,rgba(6,6,16,.85));transition:opacity .9s}
+#title .date{font:600 15px "Noto Serif TC",serif;color:var(--gold);letter-spacing:.12em}
+#title h1{margin:10px 0 0;font:900 clamp(34px,10vw,54px)/1.18 "Noto Serif TC",serif;color:#fff;text-shadow:0 0 18px rgba(190,150,255,.65),0 2px 10px #000}
+#title h1 span{display:block}
+#title .tag{margin:10px 0 0;color:#e4def5;font-size:15px;text-shadow:0 1px 6px #000}
+#title .foot{margin-top:auto;width:min(100%,340px);display:grid;gap:8px}
+#load{font-size:14px;color:var(--mute)}
+#gal,#view{position:fixed;inset:0;z-index:9;display:none}
+#gal{background:rgba(5,5,14,.94);overflow:auto;padding:max(20px,env(safe-area-inset-top)) 16px 24px}
+#gal.on,#view.on{display:block}
+#gal h2{font:900 26px "Noto Serif TC",serif;margin:4px auto 12px;max-width:640px;color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;max-width:640px;margin:0 auto}
+.th{position:relative;aspect-ratio:2/3;border-radius:10px;overflow:hidden;border:1px solid rgba(236,211,158,.4);background:#14142a;padding:0;cursor:pointer}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th span{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 6px;font-size:14px;background:linear-gradient(transparent,rgba(0,0,0,.8))}
+.th.lock{cursor:default;display:grid;place-items:center;color:var(--mute);font-size:14px}
+#gal .close{display:block;margin:16px auto 0;width:min(100%,320px)}
+#view{background:#000}
+#view img{width:100%;height:100%;object-fit:contain}
+#rotate{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:rgba(6,6,14,.96);text-align:center;font-size:17px}
+#rotate b{font:900 22px "Noto Serif TC",serif;color:var(--gold)}
+#rotate .opt{width:min(100%,260px)}
+@media (orientation:landscape) and (max-height:500px){#rotate{display:flex}#rotate.skip{display:none}}
+@media (max-height:620px){#box{min-height:150px;padding:8px 6px 10px}.opt{min-height:44px;font-size:15px}#txt{font-size:16.5px;min-height:56px}#ava{width:96px;height:96px}#name.withAva{left:76px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="app">
+<div id="blur"></div>
+<div id="stage">
+  <div id="cam">
+    <img id="bgB" class="lay" alt=""><img id="bgA" class="lay" alt="">
+    <div id="hots"></div>
+    <div id="steam" class="fx"><i></i><i></i></div>
+    <div id="spark" class="fx"></div>
+    <div id="smoke" class="fx"><i></i></div>
+  </div>
+  <div id="dim"></div>
+  <div id="rinW"><img id="rin" alt="凜夜"></div>
+  <img id="cg" class="lay" alt="">
+  <div id="black"></div>
+  <button id="endSky" aria-label="夜空"></button>
+  <div id="shots"></div>
+  <div id="toast" role="status"></div>
+</div>
+<div id="ui">
+  <section id="box" aria-live="polite">
+    <img id="ava" alt="">
+    <div id="name"></div>
+    <div id="txt"></div>
+    <div id="opts"></div>
+    <span id="tap" aria-hidden="true">▼</span>
+  </section>
+</div>
+<div id="title">
+  <div class="date">12 月 22 日・黑曜石堡壘</div>
+  <h1><span>凜夜，</span><span>今晚不接委託</span></h1>
+  <p class="tag">把壽星帶上樓，趁茶還沒涼。</p>
+  <div class="foot">
+    <div id="load">載入中…</div>
+    <button class="opt" id="start" disabled>開始</button>
+    <button class="opt" id="galT">回想</button>
+  </div>
+</div>
+<div id="gal" role="dialog" aria-label="回想"><h2>回想</h2><p id="galMeta" class="meta" style="max-width:640px;margin:0 auto 6px;color:var(--mute);font-size:14px"></p><h3>CG</h3><div class="grid" id="galGrid"></div><h3>收集的瞬間</h3><ul class="moms" id="galMoms"></ul><button class="opt close" id="galX">關閉</button></div>
+<div id="view" role="dialog" aria-label="CG"><img id="viewImg" alt=""></div>
+<div id="rotate" role="dialog" aria-label="轉成直向"><b>請把手機轉成直向</b><p>這個遊戲是直式畫面，直著拿會比較好看。</p><button class="opt" id="rotateX">還是要橫著玩</button></div>
+</div>
+
+<script>
+{
+/* ===== 素材設定 =====
+   放到黑曜石堡壘時，把 BASE 改成圖片在 R2 的資料夾，例如：
+   const BASE='https://img.obsidianfirelight.com/rinya-1222/'; */
+const BASE='https://img.obsidianfirelight.com/rinya-1222/';
+const BG={title:'bg-title',kitchen:'bg-kitchen',study:'bg-study',stairs:'bg-stairs',roof:'bg-roof',roofLit:'bg-roof-lit',town:'bg-town'};
+const RIN={normal:'rin-normal',work:'rin-work',look:'rin-look',smile:'rin-smile',tease:'rin-tease',shy:'rin-shy',eyes:'rin-eyes',coat:'rin-coat',stunned:'rin-stunned',laugh:'rin-laugh'};
+const NOA={smile:'noa-smile',sly:'noa-sly',pout:'noa-pout',shy:'noa-shy',surprise:'noa-surprise',soft:'noa-soft',moved:'noa-moved',proud:'noa-proud'};
+const CG=[['kitchen','cg-kitchen','歪掉的蛋糕'],['cream','cg-cream','袖口的奶油'],['book','cg-book','闔上的委託簿'],['barrier','cg-barrier','完好無損的結界'],['walk','cg-walk','沒放開的手'],
+  ['wish','cg-wish','燭光下的願望'],['hand','cg-hand','桌下的手'],['gift','cg-gift','鱗片護符'],['feed','cg-feed','張嘴'],['end','cg-end','肩並肩'],['true','cg-true','披上的大衣'],['afternoon','cg-afternoon','明天下午']];
+const UI={box:'ui-box',name:'ui-name',opt:'ui-option',moment:'ui-moment'};
+/* 可以點的地方：[left, top, 寬, 高]（畫面百分比） */
+const HOT={
+  kitchen:{bowl:[38,41,33,15,'打蛋盆'],berry:[73,45,27,12,'草莓']},
+  study:{window:[2,3,28,35,'窗外'],poke:[65,51.5,18,8,'符紙'],book:[22,48.5,42,10,'委託簿'],cup:[83,49.5,16,9,'茶杯']},
+  roof:{sky:[0,0,100,30,'夜空'],scope:[1,18,28,42,'望遠鏡'],candle:[45,34,11,14,'蠟燭'],chair:[57,33,21,27,'空椅子']}
+};
+const MOM=[
+  ['berry','偷吃草莓','廚房的桌上'],['tea','溫熱的茶','書房裡那杯冷掉的茶'],['left','左手的祕密','袖口上的東西'],['poke','別碰','書桌上的符紙'],['moon','窗外的月亮','書房的窗'],
+  ['w0','結界好像有問題','叫他上樓的說法之一'],['w1','過來陪我一下','叫他上樓的說法之一'],['w2','闔上委託簿','叫他上樓的說法之一'],
+  ['secret','秘密','樓梯上的問題'],['stairs','轉角的石階','樓梯上的問題'],
+  ['peek','偷看','他許願的時候'],['wish','兩個願望','他許願的時候'],['scope','望遠鏡','觀星台的角落'],
+  ['gift','鱗片護符','坐到他身旁之後'],['guess','猜猜看','送禮的方式'],['feed','張嘴','切蛋糕的時候'],['big','最大塊','切蛋糕的時候'],
+  ['endA','肩並肩','一般結局'],['endB','明天下午','特別結局'],['stars','數流星','一般結局之後的夜空']
+];
+/* ===================== */
+
+const U=n=>(window.ART_DATA&&window.ART_DATA[n])||BASE+n+'.webp';
+const $=s=>document.querySelector(s);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const css=document.documentElement.style;
+css.setProperty('--ui-box',`url("${U(UI.box)}")`);css.setProperty('--ui-name',`url("${U(UI.name)}")`);css.setProperty('--ui-opt',`url("${U(UI.opt)}")`);
+
+let save={m:[],cg:[]};
+try{const o=JSON.parse(localStorage.getItem('rinya1222v2')||'null')||JSON.parse(localStorage.getItem('rinya1222')||'{}');
+  if(Array.isArray(o.m))save.m=o.m;if(Array.isArray(o.cg))save.cg=o.cg}catch(e){}
+const store=()=>{try{localStorage.setItem('rinya1222v2',JSON.stringify(save))}catch(e){}};
+const has=id=>save.m.includes(id);
+
+/* 預先載入 */
+const ALL=[...Object.values(BG),...Object.values(RIN),...Object.values(NOA),...CG.map(c=>c[1]),...Object.values(UI)];
+let loaded=0;const startB=$('#start'),loadT=$('#load'),failed=[];
+const done1=()=>{loaded++;loadT.textContent=`載入中 ${loaded} / ${ALL.length}`;if(loaded===ALL.length){
+  loadT.textContent=failed.length?`有 ${failed.length} 張圖片載入失敗，畫面可能會缺圖。`:'';if(failed.length)console.warn('載入失敗的圖片：',failed.map(U));
+  startB.disabled=false}};
+for(const n of ALL){const im=new Image();im.onload=done1;im.onerror=()=>{failed.push(n);done1()};im.src=U(n)}
+
+/* 畫面圖層 */
+const blur=$('#blur'),rinW=$('#rinW'),rinI=$('#rin'),dim=$('#dim'),cgI=$('#cg'),hots=$('#hots');
+let bgK=null,front=$('#bgA'),back=$('#bgB'),scene='';
+function setBg(k){if(bgK===k)return;bgK=k;back.src=U(BG[k]);back.style.opacity=1;front.style.opacity=0;[front,back]=[back,front];blur.style.backgroundImage=`url("${U(BG[k])}")`}
+const face=f=>{if(f&&RIN[f])rinI.src=U(RIN[f])};
+/* 凜夜說話時才出現 */
+function rin(on){rinW.classList.toggle('on',on);dim.classList.toggle('on',on)}
+let cgOn=false;
+function showCG(id){const c=CG.find(x=>x[0]===id);cgI.src=U(c[1]);cgI.classList.add('on');cgOn=true;rin(false);if(!save.cg.includes(id)){save.cg.push(id);store()}}
+function hideCG(){cgI.classList.remove('on');cgOn=false}
+const black=on=>{$('#black').classList.toggle('on',on);if(on)rin(false)};
+function setScene(k){scene=k;hots.innerHTML='';const h=HOT[k]||{};
+  for(const id in h){const [l,t,w,hh,lab]=h[id];const b=document.createElement('button');b.className='hot';b.dataset.k=id;b.setAttribute('aria-label',lab);
+    Object.assign(b.style,{left:l+'%',top:t+'%',width:w+'%',height:hh+'%'});hots.appendChild(b);bindHot(b,id)}
+  setMode(mode)}
+
+/* 對話 */
+const box=$('#box'),nameE=$('#name'),txt=$('#txt'),tap=$('#tap'),opts=$('#opts'),ava=$('#ava'),toastE=$('#toast');
+let Q=[],after=null,talking=false,timer=null,full='',mode='',tT=0;
+function avatar(f){if(f&&NOA[f]){ava.src=U(NOA[f]);ava.classList.add('on')}else ava.classList.remove('on')}
+function say(lines,cb){Q=lines.slice();after=cb||null;talking=true;opts.innerHTML='';box.classList.add('talk');if(mode!=='end')setMode('');adv()}
+function adv(){
+  if(timer){clearInterval(timer);timer=null;txt.textContent=full;tap.classList.add('on');return}
+  while(Q.length&&typeof Q[0]==='function')Q.shift()();
+  if(!Q.length){talking=false;box.classList.remove('talk');tap.classList.remove('on');rin(false);const c=after;after=null;if(c)c();return}
+  let l=Q.shift();if(typeof l==='string')l=['',null,l];
+  const [w,f,t]=l;
+  if(w==='凜夜'){face(f);avatar(null);if(!cgOn)rin(true)}else{avatar(f);if(w==='諾雅')rin(false)}
+  nameE.textContent=w;nameE.className=(w?'on ':'')+(w==='凜夜'?'rin':w==='諾雅'?'noa':'')+(ava.classList.contains('on')?' withAva':'');
+  txt.className=w?'':'nar';full=t;tap.classList.remove('on');
+  if(RM){txt.textContent=t;tap.classList.add('on');return}
+  let i=0;txt.textContent='';
+  timer=setInterval(()=>{i++;txt.textContent=t.slice(0,i);if(i>=t.length){clearInterval(timer);timer=null;tap.classList.add('on')}},42);
+}
+function hint(t){nameE.className='';avatar(null);txt.className='nar';txt.textContent=t;tap.classList.remove('on')}
+function choose(list,cls){
+  opts.className=cls||'';opts.innerHTML='';
+  for(const o of list){const b=document.createElement('button');b.className='opt';
+    const s=document.createElement('span');s.textContent=o.label;b.appendChild(s);
+    if(o.tag){const m=document.createElement('small');m.textContent=o.tag;b.appendChild(m)}
+    if(o.off)b.disabled=true;b.addEventListener('click',e=>{e.stopPropagation();opts.innerHTML='';o.go()});opts.appendChild(b)}
+}
+box.addEventListener('click',e=>{if(!e.target.closest('button')&&talking)adv()});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&talking&&!(e.target.closest&&e.target.closest('button'))){e.preventDefault();adv()}
+  if(e.key==='Escape'){$('#view').classList.remove('on');$('#gal').classList.remove('on')}});
+function toast(html,ms){toastE.innerHTML=html;toastE.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>toastE.classList.remove('on'),ms||2600)}
+function got(id){if(has(id))return false;save.m.push(id);store();const t=MOM.find(x=>x[0]===id);
+  toast(`<img src="${U(UI.moment)}" alt="">收集到瞬間「<b>${t[1]}</b>」 ${save.m.length} / ${MOM.length}`);if(mode==='end')renderEnd();return true}
+
+/* 熱點與模式 */
+const seen=new Set();let cream=true,coat=false,H=null,hp=0,held=false,raf=0,t0=0;
+function setMode(m){mode=m;
+  for(const b of hots.children){const k=b.dataset.k;
+    b.classList.toggle('live',(m==='clues'&&k in clues&&!seen.has(k))||(m==='hold'&&H&&k===H.k)||(m==='chair'&&k==='chair'))}
+  $('#endSky').style.display=m==='end'&&ending==='normal'?'block':'none'}
+function hold(cfg){H=cfg;hp=0;setMode('hold');opts.className='';
+  opts.innerHTML='<button class="opt hold" id="holdB"><i></i><span></span></button>';
+  const b=$('#holdB');b.querySelector('span').textContent=cfg.label;
+  b.addEventListener('pointerdown',e=>{e.preventDefault();startHold()});
+  b.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();startHold()}});
+  b.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')endHold()});
+  b.addEventListener('contextmenu',e=>e.preventDefault())}
+const paint=()=>{const i=opts.querySelector('.hold i');if(i)i.style.width=hp*100+'%';if(H)H.onp(hp)};
+function startHold(){if(!H||held)return;held=true;t0=performance.now()-hp*H.dur;
+  const step=now=>{if(!held||!H)return;hp=Math.min(1,(now-t0)/H.dur);paint();
+    if(hp>=1){held=false;const h=H;H=null;hp=0;opts.innerHTML='';setMode('');h.done();return}raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)}
+function endHold(){if(!held)return;held=false;cancelAnimationFrame(raf);
+  const dec=()=>{if(held||!H)return;hp=Math.max(0,hp-.05);paint();if(hp>0)requestAnimationFrame(dec)};requestAnimationFrame(dec)}
+for(const ev of['pointerup','pointercancel'])window.addEventListener(ev,endHold);
+function bindHot(b,k){
+  b.addEventListener('click',e=>hot(k,e));
+  b.addEventListener('pointerdown',e=>{if(H&&k===H.k){e.preventDefault();startHold()}});
+  b.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();if(H&&k===H.k){if(!e.repeat)startHold()}else hot(k,null)});
+  b.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')endHold()});
+  b.addEventListener('contextmenu',e=>e.preventDefault())}
+const fx=(id,v)=>{$(id).style.opacity=v};
+function shot(e){const r=$('#stage').getBoundingClientRect();let x,y;
+  if(e&&e.clientX!=null){x=(e.clientX-r.left)/r.width*100;y=(e.clientY-r.top)/r.height*100}else{x=20+Math.random()*60;y=6+Math.random()*24}
+  const d=document.createElement('div');d.className='shot';d.style.left=(x-22)+'%';d.style.top=y+'%';$('#shots').appendChild(d);setTimeout(()=>d.remove(),1700)}
+let shots=0;
+function hot(k,e){
+  if(talking||cgOn)return;if(H&&k===H.k)return;
+  if(scene==='kitchen'&&k==='berry'&&mode==='hold'&&!ate){ate=true;H=null;held=false;cancelAnimationFrame(raf);opts.innerHTML='';say([['','sly','諾雅趁沒人看見，偷吃了一顆草莓。'],['諾雅','smile','（……很甜。他應該也會喜歡。）']],()=>{got('berry');whip()});return}
+  if(scene==='study'&&mode==='clues'){if(k in clues&&!seen.has(k))look(k);else if(eggs[k])eggs[k]();return}
+  if(scene!=='roof')return;
+  if(k==='scope'&&mode!=='wish'){toast('諾雅湊到望遠鏡前看了一眼，鏡頭裡是今晚最亮的那片星空。',2800);if(!has('scope'))setTimeout(()=>got('scope'),2900);return}
+  if(k==='sky'&&mode==='wish'){shot(e);setMode('');got('wish');setTimeout(()=>say([['','smile','一顆流星劃了過去。'],['','soft','諾雅許完願睜開眼，他還閉著眼睛。']],hand),RM?0:1100);return}
+  if(k==='chair'&&mode==='chair'){opts.innerHTML='';sitDown()}
+}
+$('#endSky').addEventListener('click',e=>{if(mode!=='end')return;shot(e);if(++shots>=3)got('stars')});
+$('#endSky').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();shot(null);if(++shots>=3)got('stars')}});
+
+/* ===== 序章 ===== */
+let pts=new Set(),way=0,ending='',ate=false;
+function prologue(){
+  black(false);ate=false;seen.clear();pts=new Set();cream=true;way=0;ending='';H=null;shots=0;hideCG();rin(false);fx('#steam',0);fx('#spark',0);
+  setBg('kitchen');setScene('kitchen');setMode('');
+  say(['十二月二十二日，傍晚。','黑曜石堡壘的廚房裡，只聽得見爐火的聲音。',['諾雅','smile','（蛋糕烤好了，草莓也洗好了。只剩奶油。）'],['諾雅','sly','（在今晚之前，絕對不能讓他發現。）']],whip);
+}
+function whip(){
+  hint('按住打蛋器，把奶油打發。桌上的東西也可以點點看。');
+  hold({k:'bowl',label:'按住打發奶油',dur:1800,onp:()=>{},done:()=>say([()=>showCG('kitchen'),['','surprise','打得太起勁，奶油濺上了臉頰，也沾到了袖口。'],['','pout','抹面的時候手一抖，蛋糕也歪了一點。'],['諾雅','pout','（……算了。他應該不會介意吧。）'],()=>hideCG(),['','smile','她把蛋糕端上觀星台，擺好兩張椅子，倒好兩杯熱茶。'],['諾雅','sly','（好。接下來，去把壽星帶上樓。）']],act1)});
+}
+
+/* ===== 第一幕 ===== */
+const clues={
+  book:{label:'委託簿',lines:['桌上的委託簿攤開著。','凜夜手邊還有兩件案子。最早的一件，明天下午才要回覆。',['諾雅','sly','（明天下午。那今晚就不急。）']]},
+  cup:{label:'茶杯',lines:['凜夜的茶杯擺在燈下，茶已經冷了。','諾雅把杯子拿起來。',['凜夜','work','「放著吧，我等一下喝。」'],'他仍低著頭。',['','pout','她剛才進來的時候，他也這麼說。']]},
+  sleeve:{label:'袖口'}
+};
+const eggs={
+  poke:()=>say([['','sly','茶杯旁邊擺著兩張符紙，上面的紫色咒文還微微發著光。'],['','sly','諾雅好奇地伸出手指。'],['凜夜','work','「別碰。」'],['凜夜','work','「剛封好的，碰了會疼。」'],'他說這話的時候，連頭都沒抬。',['諾雅','pout','（……明明一眼都沒看過來，怎麼知道的。）']],()=>{got('poke');menu1()}),
+  window:()=>say(['窗外沒有雲，月亮很亮。',['諾雅','soft','（從觀星台看，會更清楚吧。）']],()=>{got('moon');menu1()})
+};
+function act1(){
+  setBg('study');setScene('study');face('work');setMode('');
+  say(['晚上，書房的燈還亮著。','凜夜低著頭，筆沒停過。',['諾雅','soft','（觀星台上的茶已經倒好了。得趁茶還沒涼，把他帶上樓。）']],menu1);
+}
+function menu1(){
+  if(seen.size===3){say([['諾雅','smile','（……好，該上樓了。）']],act2);return}
+  setMode('clues');hint('看看書房裡的東西。點畫面上發亮的地方，或下面的按鈕。');
+  choose(Object.keys(clues).map(k=>({label:clues[k].label,tag:seen.has(k)?'✓':'',off:seen.has(k),go:()=>look(k)})),'row');
+}
+function look(k){
+  seen.add(k);
+  if(k==='book'){say(clues.book.lines,menu1);return}
+  if(k==='cup'){say(clues.cup.lines,()=>{hint('茶都冷了。');choose([
+    {label:'用指尖的火把茶溫熱',go:()=>{hint('按住茶杯，用指尖的小火苗把茶溫熱。');
+      hold({k:'cup',label:'按住溫茶',dur:1400,onp:p=>fx('#steam',p.toFixed(2)),done:()=>{fx('#steam',1);got('tea');pts.add('tea');
+        say(['茶杯重新冒出熱氣。','凜夜的筆停了一下。他沒抬頭，伸手把杯子拿過去，喝了一口。',['諾雅','smile','（樓上那兩杯，可不能再讓它們涼掉。）']],menu1)}})}},
+    {label:'先放回去',go:()=>say([['','pout','諾雅把杯子放回原位。']],menu1)}])});return}
+  say([()=>showCG('cream'),['','surprise','諾雅低頭，才發現袖口還沾著一點奶油。'],['','pout','剛才在廚房忘了擦。']],()=>{hint('要怎麼處理？');choose([
+    {label:'趁他沒抬頭，擦掉',go:()=>{cream=false;say([()=>hideCG(),['','smile','諾雅用拇指把奶油抹掉，順手把袖子拉好。']],menu1)}},
+    {label:'讓他看見也無妨',go:()=>{cream=true;say([()=>hideCG(),['','sly','她沒去管它，改用左手拿東西。反正他一直沒抬頭。']],menu1)}}])});
+}
+
+/* ===== 第二幕 ===== */
+const ways=[
+  {label:'「觀星台的結界好像有點問題。」',lines:[['諾雅','sly','「觀星台的結界好像有點問題。」'],['凜夜','look','「妳下午才要我補過。」'],'他看了她一眼，伸手去拿大衣。',()=>face('coat'),['凜夜','coat','「走吧，我陪妳去看。」']]},
+  {label:'「過來陪我一下。」',lines:[['諾雅','smile','「過來陪我一下。」'],['凜夜','look','「怎麼了？」'],['諾雅','shy','「沒怎麼，就是想你過來。」'],()=>face('smile'),'他把筆擱下，自己闔上委託簿。',['凜夜','smile','「好。妳帶路。」']]},
+  {label:'伸手把委託簿闔上。',lines:[()=>showCG('book'),'諾雅伸手，把委託簿闔上。','他低頭看著她壓在封面上的手。',['凜夜',null,'「妳打算什麼時候還我？」'],['諾雅','sly','「明天。」'],'他想了一下。',['凜夜',null,'「那先說好，明天下午再還。」'],()=>{hideCG();face('tease')}]}
+];
+function act2(){
+  setMode('');hint('要怎麼把他叫走？');
+  choose(ways.map((w,i)=>({label:w.label,tag:has('w'+i)?'聽過':'',go:()=>{way=i;say(w.lines.concat([()=>got('w'+i)]),stairs)}})));
+}
+function stairs(){
+  const L=[()=>{setScene('');fx('#steam',0);setBg('stairs');face('normal')}];
+  if(way!==0)L.push('出書房之前，他順手拿起了大衣。');
+  if(way===1)L.push(()=>showCG('walk'),'上樓的時候，他走在前面，手一直沒有放開。',['','shy','（明明說好是我帶路的……）'],()=>hideCG());
+  else L.push('石階一圈一圈往上，壁燈一盞一盞亮著。','他的腳步跟在她身後。');
+  L.push(['凜夜',way===0?'coat':'normal','「今晚到底要做什麼？」']);
+  say(L,()=>{hint('要怎麼回答他？');choose([
+    {label:'「秘密。」',tag:has('secret')?'✓':'',go:()=>say([['諾雅','sly','「秘密。」'],['凜夜','tease','「妳從傍晚開始，就一直待在廚房。」'],['諾雅','surprise','（他怎麼知道？！）'],'他沒再追問，嘴角卻動了一下。'],()=>{got('secret');act3()})},
+    {label:'「……到了你就知道。」',tag:has('stairs')?'✓':'',go:()=>say([['諾雅','shy','「……到了你就知道。」'],'轉角的石階有點滑，她腳下一歪。','他回身一把扶住了她。',['凜夜','look','「小心。」'],'他順手替她把斗篷拉好，才鬆開手。'],()=>{pts.add('stairs');got('stairs');act3()})}])});
+}
+
+/* ===== 第三幕 ===== */
+function act3(){
+  const L=[()=>{setBg('roof');setScene('roof');face('normal')},'觀星台上的風很輕。','凜夜先看見並排的兩張椅子，','才看見桌上那個有點歪的蛋糕。'];
+  if(way===0)L.push(()=>showCG('barrier'),'他沒有先坐下，而是走到城垛邊，抬起手。','淡紫色的結界紋路在他掌前亮起，一圈一圈轉開。',['凜夜',null,'「……完好無損。」'],['','sly','他回頭看她的那一眼，清清楚楚寫著「我就知道」。'],['諾雅','sly','「可能是剛剛自己好了。」'],()=>hideCG(),['凜夜','tease','「嗯。真是厲害的結界。」']);
+  else if(way===1)L.push('他牽著她走到桌邊，才發現自己一直沒放手。',['凜夜','shy','「……」'],'鬆開手的動作，比平常慢了一點。');
+  else L.push(['凜夜','look','「對了，委託簿呢？」'],['諾雅','surprise','「……還壓在書房的桌上。」'],['凜夜','tease','「那明天下午，記得還我。」']);
+  L.push('他把大衣搭在椅背上，在靠裡的那張椅子坐下。');
+  if(cream)L.push(()=>{face('shy');rin(true)},'他的視線落在她的袖口上，停了一下，低聲說：',['凜夜','shy','「我還在想，妳今晚怎麼一直用左手。」'],['諾雅','surprise','（……被發現了。）'],()=>{got('left');pts.add('left');face('normal')});
+  say(L,()=>{hint('按住蠟燭，讓諾雅指尖的小火苗把它點亮。');
+    hold({k:'candle',label:'按住點燈',dur:1300,onp:p=>fx('#spark',p.toFixed(2)),done:lit})});
+}
+function lit(){
+  fx('#spark',0);setBg('roofLit');
+  say([['諾雅','smile','「生日快樂，凜夜。要許願嗎？」'],['凜夜','smile','「嗯。」'],()=>face('eyes'),'他閉上眼睛。'],()=>{
+    hint('他在許願。諾雅要做什麼？');
+    choose([
+      {label:'偷偷看他',tag:has('peek')?'✓':'',go:()=>say([()=>showCG('wish'),['','soft','諾雅撐著下巴看他。'],['','soft','燭光在他睫毛下落了一點影子。他許願的時間，比她想的還要久。'],()=>got('peek')],hand)},
+      {label:'自己也許個願',tag:has('wish')?'✓':'',go:()=>{setMode('wish');hint('點夜空裡的一顆星星，許個願。')}}]);
+  });
+}
+function hand(){
+  say([()=>showCG('hand'),['','shy','諾雅等了一會兒，才發現他在桌底下握住了自己的手。'],
+    ()=>{hideCG();setBg('roof');face('normal');const s=$('#smoke');s.classList.remove('go');void s.offsetWidth;s.classList.add('go')},
+    '蠟燭熄了。',['','shy','她伸手要去拿蛋糕刀，他的手卻沒鬆開。'],['凜夜','shy','「等一下。再陪我坐一會兒。」']],
+    ()=>{setMode('chair');hint('點一下凜夜身旁的空椅子。');choose([{label:'坐到他身旁',go:sitDown}])});
+}
+function sitDown(){
+  say([['','soft','諾雅在他身旁坐下。'],['','shy','兩個人的肩膀輕輕碰在一起。'],['','sly','過了一會兒，她才想起口袋裡的東西。'],['諾雅','proud','「對了，還有這個。」']],gift);
+}
+function gift(){
+  hint('要怎麼把禮物給他？');
+  const G=[()=>showCG('gift'),'一片龍鱗，一半像冰，一半燃著火光，用金線細細纏好，底下垂著一小串紫色流蘇。',['諾雅','soft','「是我的鱗片。冰的那一半，可以替你壓一壓咒紋。」'],['諾雅','shy','「火的那一半……是讓你冷的時候，會想起我。」'],
+    ()=>{hideCG();face('stunned');rin(true)},'凜夜盯著掌心看了很久，久到諾雅開始擔心自己是不是做錯了什麼。',['凜夜','stunned','「……妳拔了自己的鱗片？」'],['諾雅','proud','「換鱗的時候掉的，不痛。」'],'他沒有再說話，只是把護符收進了胸前的衣襟裡，收得很小心。',()=>got('gift')];
+  choose([
+    {label:'直接放進他手心',go:()=>say(['她拉過他的手，把一個小小的護符放進他的掌心。',...G],cake)},
+    {label:'先讓他猜猜看',tag:has('guess')?'✓':'',go:()=>say([['諾雅','sly','「猜猜看是什麼？」'],['凜夜','look','「蛋糕以外的東西？」'],['諾雅','proud','「答對了。手伸出來。」'],...G],()=>{got('guess');cake()})}]);
+}
+function cake(){
+  say(['諾雅終於拿起蛋糕刀，切下歪得最厲害的那一角。'],()=>{hint('要怎麼給他？');choose([
+    {label:'餵他吃一口',tag:has('feed')?'✓':'',go:()=>say([()=>showCG('feed'),['諾雅','sly','「張嘴。」'],'他看了她一眼，最後還是低下頭，吃掉了那一口。','耳尖有一點紅。',()=>{hideCG();face('laugh');rin(true)},'然後，他忍不住笑了出來。',['凜夜','laugh','「……真的是歪的。」'],['諾雅','pout','「味道是正的！」']],()=>{pts.add('feed');got('feed');finale()})},
+    {label:'把最大塊給他',tag:has('big')?'✓':'',go:()=>say([['諾雅','smile','「壽星吃最大塊。」'],['凜夜','look','「這塊最歪。」'],['諾雅','pout','「……所以才是最大塊。」'],()=>face('laugh'),['凜夜','laugh','「嗯。」'],'他低低地笑了一聲，把那塊吃得一點也不剩。'],()=>{got('big');finale()})}])});
+}
+
+/* ===== 結局 ===== */
+const NEED=3;
+function finale(){pts.size>=NEED?trueEnd():normalEnd()}
+function normalEnd(){
+  say([()=>showCG('end'),['','soft','吃完蛋糕，兩個人就這樣並肩坐著，誰都沒有說話。'],['','shy','她的頭慢慢靠上了他的肩膀。'],['','soft','茶還是熱的。'],()=>got('endA')],()=>{ending='normal';setMode('end');renderEnd()});
+}
+function trueEnd(){
+  say(['夜風吹過城垛，諾雅輕輕打了個噴嚏。','凜夜起身，拿起搭在椅背上的大衣。',()=>showCG('true'),'然後披到了她的肩上。','他拉著大衣的前襟，沒有放手，低頭看著她。',
+    ['凜夜',null,'「那兩件委託，我本來就打算今晚趕完。」'],['凜夜',null,'「這樣，明天下午就空出來了。」'],['諾雅','surprise','「空出來……要做什麼？」'],['凜夜',null,'「陪妳出門。」'],['諾雅','moved','「……好。」'],
+    '他這才鬆開大衣的前襟，替她把領口攏好。',()=>{hideCG();face('smile')},['凜夜','smile','「茶要涼了。」'],
+    ['','smile','兩個人把剩下的蛋糕分完，茶也喝到見了底。'],['','soft','回去的路上，那件大衣一直披在她的肩上。'],
+    ['','surprise','走到房門口，她才想起來要還他。'],['凜夜','tease','「明天下午再還。」'],['諾雅','shy','（……這個人。）'],
+    ()=>black(true),['','soft','那天晚上，諾雅抱著那件大衣，很久都睡不著。'],['','smile','窗外的雪，下了一整夜。']],epilogue);
+}
+function epilogue(){
+  say([()=>{hideCG();setScene('');setBg('town')},'終章　明天下午',()=>black(false),'隔天下午，雪下得很細。','城下的市集掛滿了燈串，空氣裡都是烤栗子的香氣。',['','smile','出門前，她把大衣還給了他。他卻順手替她圍上一條圍巾。'],['','shy','現在，她就圍著那條圍巾，走在他身邊。'],
+    ()=>showCG('afternoon'),'走到一半，他很自然地把她的手，牽進了自己大衣的口袋裡。',['諾雅','shy','「委託簿……等一下回去就還你。」'],['凜夜',null,'「不急。」'],['凜夜',null,'「今天下午，不接委託。」'],()=>got('endB')],
+    ()=>{ending='true';setMode('end');renderEnd()});
+}
+function renderEnd(){
+  nameE.className='';avatar(null);txt.className='';opts.innerHTML='';
+  const w=['w0','w1','w2'].filter(has).length,T=ending==='true';
+  const tips=[];
+  if(!T)tips.push(`特別結局還差一點點（心意 ${pts.size} / 4）。試著對他再溫柔一點？`);
+  if(w<3)tips.push('換一種說法叫他，會聽到不同的回應。');
+  if(!T)tips.push('點上方的夜空可以放流星。');
+  txt.innerHTML=`<div class="endc"><h2>${T?'特別結局・明天下午':'生日快樂，凜夜。'}</h2><p>${T?'生日快樂，凜夜。今天下午，他也沒有接委託。':'今晚，他沒有接委託。'}</p>
+  <p class="meta">瞬間 ${save.m.length} / ${MOM.length}　・　CG ${save.cg.length} / ${CG.length}</p>${tips.map(t=>`<p class="meta">${t}</p>`).join('')}
+  <div class="acts"><button class="opt" id="galE">回想</button><button class="opt" id="again">再過一次</button><button class="opt" id="toTitle">回到標題</button></div></div>`;
+  $('#again').addEventListener('click',prologue);$('#galE').addEventListener('click',openGal);$('#toTitle').addEventListener('click',toTitle);
+}
+
+/* CG 回想 */
+function openGal(){
+  $('#galGrid').innerHTML=CG.map(([id,f,t])=>save.cg.includes(id)?`<button class="th" data-f="${f}"><img src="${U(f)}" alt="${t}"><span>${t}</span></button>`:`<div class="th lock">？？？</div>`).join('');
+  for(const b of document.querySelectorAll('#galGrid button'))b.addEventListener('click',()=>{$('#viewImg').src=U(b.dataset.f);$('#view').classList.add('on')});
+  $('#galMeta').textContent=`CG ${save.cg.length} / ${CG.length}　・　瞬間 ${save.m.length} / ${MOM.length}`;
+  $('#galMoms').innerHTML=MOM.map(([id,t,h])=>has(id)?`<li class="got"><img src="${U(UI.moment)}" alt="">${t}</li>`:`<li><span>？？？<small>${h}</small></span></li>`).join('');
+  $('#gal').classList.add('on')}
+$('#galX').addEventListener('click',()=>$('#gal').classList.remove('on'));
+$('#view').addEventListener('click',()=>$('#view').classList.remove('on'));
+$('#galT').addEventListener('click',openGal);
+$('#rotateX').addEventListener('click',()=>$('#rotate').classList.add('skip'));
+
+/* 開始 */
+const titleE=$('#title');let tHide=0;
+function toTitle(){
+  clearInterval(timer);timer=null;Q=[];after=null;talking=false;H=null;held=false;cancelAnimationFrame(raf);
+  hideCG();black(false);rin(false);ending='';setScene('');setMode('');opts.innerHTML='';txt.textContent='';nameE.className='';avatar(null);
+  box.classList.remove('talk');tap.classList.remove('on');fx('#steam',0);fx('#spark',0);setBg('title');
+  document.body.classList.remove('go');clearTimeout(tHide);titleE.style.display='';requestAnimationFrame(()=>{titleE.style.opacity=1});
+}
+setBg('title');
+startB.addEventListener('click',()=>{document.body.classList.add('go');titleE.style.opacity=0;clearTimeout(tHide);tHide=setTimeout(()=>{titleE.style.display='none'},RM?0:900);prologue()});
+}
+</script>
+</body></html>

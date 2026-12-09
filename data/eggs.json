@@ -1,0 +1,74 @@
+{
+  "enabled": true,
+  "scales": {
+    "enabled": true,
+    "name": "諾雅的龍鱗",
+    "iconUrl": "https://img.obsidianfirelight.com/commissions/noya-scale-20261120-163609.gif",
+    "title": "散落的龍鱗",
+    "hint": "堡壘各處都有諾雅散落的龍鱗，去找找吧 龍鱗會散發藍色跟橘色的光芒",
+    "speaker": "艾蕾諾雅",
+    "completeText": "我脫落的龍鱗，居然被你一片一片的蒐集起來了",
+    "items": [
+      {
+        "page": "#stories",
+        "spot": "頁面最上方",
+        "size": 10,
+        "look": "正常（會發光）",
+        "flee": true,
+        "fleeText": "龍鱗居然跑掉了...",
+        "note": "這片龍鱗摸起來熱熱又冰冰的"
+      },
+      {
+        "page": "#home",
+        "spot": "內文中間",
+        "flee": false,
+        "note": "這片龍鱗摸起來硬硬的"
+      },
+      {
+        "page": "#side-elenoastories-1",
+        "spot": "頁面最下方",
+        "flee": false,
+        "note": "這片龍鱗上面有被切割的痕跡...."
+      }
+    ],
+    "size": 10,
+    "look": "正常（會發光）",
+    "appear": "打開收藏冊之後才出現"
+  },
+  "logo": {
+    "enabled": false
+  },
+  "idle": {
+    "enabled": false
+  },
+  "night": {
+    "enabled": false
+  },
+  "birthday": {
+    "enabled": true,
+    "title": "那些特別的日子",
+    "hint": "可以從角色故事中去尋找蛛絲馬跡",
+    "foundText": "雖然每天都有好幾百萬人生日\n但是對每個角色來說\n只要有願意珍惜他們的人\n那麼他們的生日也會變得有意義",
+    "list": [
+      {
+        "character": "玄城凜夜",
+        "month": 12,
+        "day": 22,
+        "message": "今天是我在遇到諾雅前最不願意回想起來的一天\n但是自從跟諾雅相遇之後\n過生日...好像也沒那麼壞了...",
+        "theme": "薰衣草紫",
+        "candles": 7,
+        "wishLine": "居然還吹蠟燭嗎... 真的是謝謝你那麼有心",
+        "giftTitle": "來自凜夜的回函",
+        "gift": "=={大|給特地上來幫我慶生的你:}==\n\n原本我對生日有非常大的陰影\n因為我的母親凜冬就是在幫我過完五歲生日後三天的聖誕節上吊自殺的\n從那以後我再也沒有過生日\n直到跟諾雅相遇....\n\n我曾經認為生日只是記錄自己又老了一歲的形式主義\n但諾雅給了我無法想像的愛與感情\n 這再次讓我再次找回過生日的感覺\n\n最後，也很謝謝看到這邊的你，還記得黑曜石堡壘有一個咒術師是今天生日\n\n{紫|by玄城凜夜 12/22上}\n"
+      }
+    ]
+  },
+  "entry": "連點三下",
+  "intro": "這個堡壘裡面有散落一些東西跟藏有一些秘密\n去找找吧!",
+  "title": "黑曜石堡壘的收藏箱",
+  "allToast": "蒐集齊秘密的獎勵",
+  "reward": {
+    "sealed": "egg1:wm7wgALcDiwWtGqnuBDZnQ==.sixVAIi4F9eAAqLg.ZmRkFLdQrB9a+MMRONo+O/XEvD0gbT7GW9nNpSa0nR1icp5TKZ2S1iqen7z9T+2go1hBLvEMfIO6xoxeM0TPfppsnrIf5SQ/tiG25fiXnfLi5bjuTWL9LaDW09tQY9Sjjrxpu8GPPPU9GA+QJGPjdYgzroXMq18S4YsGGfCtAFyfswGHHK/NtqO1lw/Dvl7GWHXQIzd2h0ZY+4gD8uLHBUHQPuliplG6wp7KwI0Huria3v3lUdKbAs/huL+rhc5W9HNzV5E/1t5u4Qq0KOoeQVOZpdwOrIUuZp24nMoZ0fprkMW54M+WWYW7gSUlAnJFBkDNgwks4BdAtSxfIqaAOff52WQw2F/p",
+    "sealTitle": "關於凜夜跟諾雅兩人的秘密"
+  }
+}
