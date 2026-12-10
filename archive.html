@@ -103,6 +103,12 @@ textarea.edit{min-height:120px;resize:none;overflow:hidden;font-size:16px}
 .dup{border-left:3px solid var(--line);padding:2px 0 2px 10px;margin:8px 0}
 .dup summary{cursor:pointer;line-height:1.6}
 select.sel{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:6px 8px;font-size:15px}
+.foldbar{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px dashed var(--line);border-radius:12px;padding:10px 14px;margin:10px 0;color:var(--muted);font-size:14px;cursor:pointer;background:var(--bg)}
+.foldbar.open{border-style:solid;background:var(--accent-soft);color:var(--q)}
+.msg.folded{opacity:.78;border-style:dashed}
+.badge.cat{color:var(--q);border-color:var(--accent)}
+.grid4{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.btn.big{padding:16px 8px;font-size:17px;border-radius:14px}
 .pager{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0}
 .pager select{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px}
 textarea.edit{width:100%;min-height:240px;border:1px solid var(--accent);border-radius:10px;padding:10px;background:var(--bg);font-size:16px;line-height:1.7}
@@ -225,7 +231,7 @@ async function insertBatch(storyId, arr){
   var tx = db.transaction(['msgs', 'texts'], 'readwrite');
   var ms = tx.objectStore('msgs'), ts = tx.objectStore('texts');
   arr.forEach(function(m){
-    var r = ms.add({storyId:storyId, idx:m.idx, time:m.time, speaker:m.speaker, del:m.del || 0, chap:m.chap || '', cm:m.cm || null, merged:m.merged || 0, len:m.text.length, edited:m.edited || 0, k:m.k || (m.time + '|' + m.speaker + '|' + m.text.length)});
+    var r = ms.add({storyId:storyId, idx:m.idx, time:m.time, speaker:m.speaker, del:m.del || 0, chap:m.chap || '', cm:m.cm || null, merged:m.merged || 0, cat:m.cat || '', len:m.text.length, edited:m.edited || 0, k:m.k || (m.time + '|' + m.speaker + '|' + m.text.length)});
     r.onsuccess = function(){ ts.put({id:r.result, storyId:storyId, text:m.text}); };
   });
   await done(tx);
@@ -276,7 +282,7 @@ function roleOf(story, sp){
 }
 
 function openModal(html){ $('#sheet').innerHTML = html; $('#modal').classList.remove('hidden'); $('#sheet').scrollTop = 0; }
-function closeModal(){ $('#modal').classList.add('hidden'); $('#sheet').innerHTML = ''; }
+function closeModal(){ $('#modal').classList.add('hidden'); $('#sheet').innerHTML = ''; if (S.dirty && S.story) { S.dirty = false; refreshStats(); computeVisible(); renderTop(); rerenderLoaded(); } }
 $('#modal').addEventListener('click', function(e){ if (e.target.id === 'modal' && !$('#modal').dataset.lock) closeModal(); });
 
 function ask(o){
@@ -327,25 +333,41 @@ function cleanForExport(text, stripStar){
 }
 
 /* ================= 狀態 ================= */
-var S = {raw:{}, sel:{}, hist:[], hints:{}, story:null, light:[], visible:[], page:0, highlight:'', showUser:false, showDel:false};
+var S = {raw:{}, sel:{}, hist:[], hints:{}, unfold:{}, chapOf:{}, story:null, light:[], visible:[], page:0, highlight:'', showUser:false, showDel:false};
 var PS = 20;
 var FS = [15, 17, 19, 21];
 function applyFont(){ document.documentElement.style.setProperty('--fs', FS[lsGet('fsIdx', 1)] + 'px'); }
 applyFont();
 
 function computeVisible(){
-  var st = S.story;
-  S.visible = S.light.filter(function(m){
-    if (m.del && !S.showDel) return false;
-    if (!S.showUser && roleOf(st, m.speaker) === 'user') return false;
-    return true;
+  var st = S.story, cur = null;
+  S.chapOf = {};
+  S.light.forEach(function(m){ if (m.chap && !m.del) cur = m; S.chapOf[m.id] = cur; });
+  var mode = S.foldMode || 'fold', out = [], run = null;
+  function flush(){
+    if (!run) return;
+    var first = run[0], open = !!S.unfold[first.id];
+    if (mode === 'fold') {
+      out.push({fold:1, id:'f' + first.id, first:first, n:run.length, len:run.reduce(function(a, x){ return a + x.len; }, 0), idx:first.idx, time:first.time, speaker:'', del:0, chap:first.chap || '', open:open});
+      if (open) run.forEach(function(x){ out.push(x); });
+    }
+    run = null;
+  }
+  S.light.forEach(function(m){
+    if (m.del && !S.showDel) return;
+    if (!S.showUser && roleOf(st, m.speaker) === 'user') return;
+    if (mode !== 'show' && effCat(m) === 'fold') { if (m.chap && !m.del) flush(); (run = run || []).push(m); return; }
+    flush(); out.push(m);
   });
+  flush();
+  S.visible = out;
   /* 一行提示：把被隱藏的我方訊息掛在下一則顯示的訊息前面 */
   S.hints = {};
   if (S.userMode === 'hint') {
     var pend = [];
     S.light.forEach(function(m){
       if (m.del) return;
+      if (mode !== 'show' && effCat(m) === 'fold') { pend = []; return; }
       if (roleOf(st, m.speaker) === 'user') { pend.push(m); return; }
       if (pend.length) { S.hints[m.id] = pend; pend = []; }
     });
@@ -499,7 +521,7 @@ async function openStory(id){
   if (!st) return showHome();
   S.story = st;
   var pref = lsGet('pref_' + id, {});
-  S.userMode = pref.userMode || (pref.showUser ? 'show' : 'hint'); S.showUser = S.userMode === 'show'; S.edit = !!pref.edit; S.showDel = false; S.highlight = ''; S.sel = {}; S.range = false; S.lastSel = null; S.hist = [];
+  S.userMode = pref.userMode || (pref.showUser ? 'show' : 'hint'); S.showUser = S.userMode === 'show'; S.foldMode = pref.foldMode || 'fold'; S.unfold = {}; S.edit = !!pref.edit; S.showDel = false; S.highlight = ''; S.sel = {}; S.range = false; S.lastSel = null; S.hist = [];
   $('#view').innerHTML = '<p class="muted" style="text-align:center;padding:40px">載入中…</p>';
   S.light = await loadLight(id);
   computeVisible();
@@ -507,7 +529,7 @@ async function openStory(id){
   var saved = lsGet('pos_' + id, null);
   if (saved && findLight(saved)) await jumpTo(saved, true); else await resetTo(0);
 }
-function savePref(){ lsSet('pref_' + S.story.id, {userMode:S.userMode, edit:S.edit}); }
+function savePref(){ lsSet('pref_' + S.story.id, {userMode:S.userMode, edit:S.edit, foldMode:S.foldMode}); }
 function lastPage(){ return Math.max(0, Math.ceil(S.visible.length / PS) - 1); }
 function renderTop(){
   var st = S.story, nUser = 0, nDel = 0;
@@ -516,6 +538,7 @@ function renderTop(){
     '<button class="ib" id="tUndo" aria-label="復原" hidden>↶</button><button class="ib" id="tSearch" aria-label="搜尋">🔍</button><button class="ib" id="tTools" aria-label="整理工具">🧹</button><button class="ib" id="tChap" aria-label="章節">☰</button><button class="ib" id="tSet" aria-label="設定">⚙︎</button></div>' +
     '<div class="chips"><button class="chip' + (S.edit ? ' on' : '') + '" id="cEdit">✏️ 整理模式' + (S.edit ? '：開' : '') + '</button>' +
     '<button class="chip' + (S.userMode !== 'hide' ? ' on' : '') + '" id="cUser">我方訊息 ' + fmtNum(nUser) + '：' + {hint:'一行提示', show:'完整顯示', hide:'隱藏'}[S.userMode] + '</button>' +
+    '<button class="chip' + ((S.foldMode || 'fold') !== 'fold' ? ' on' : '') + '" id="cFold">📦 收起的劇情：' + {fold:'折疊', show:'全部展開', hide:'完全隱藏'}[S.foldMode || 'fold'] + '</button>' +
     '<button class="chip' + (S.showDel ? ' on' : '') + '" id="cDel">回收區 ' + fmtNum(nDel) + '</button>' +
     '<button class="chip" id="cFont">字級 Aa</button>' +
     (S.highlight ? '<button class="chip on" id="cHl">標記「' + esc(S.highlight) + '」✕</button>' : '') + '</div>';
@@ -533,6 +556,7 @@ function renderTop(){
   };
   $('#cUser').onclick = function(){ S.userMode = {hint:'show', show:'hide', hide:'hint'}[S.userMode]; S.showUser = S.userMode === 'show'; savePref(); keepPosition(); toast('我方訊息：' + {hint:'只顯示一行提示', show:'完整顯示', hide:'完全隱藏'}[S.userMode]); };
   $('#cDel').onclick = function(){ S.showDel = !S.showDel; keepPosition(); };
+  $('#cFold').onclick = function(){ S.foldMode = {fold:'show', show:'hide', hide:'fold'}[S.foldMode || 'fold']; savePref(); keepPosition(); toast('收起的劇情：' + {fold:'縮成一行', show:'全部展開', hide:'完全隱藏'}[S.foldMode]); };
   $('#cFont').onclick = function(){ lsSet('fsIdx', (lsGet('fsIdx', 1) + 1) % FS.length); applyFont(); };
   var hl = $('#cHl'); if (hl) hl.onclick = function(){ S.highlight = ''; renderTop(); rerenderLoaded(); };
 }
@@ -548,11 +572,16 @@ function keepPosition(){ var id = currentId(); computeVisible(); renderTop(); if
 var io = null, busy = false, MAXP = 4;
 async function sectionInner(p){
   var slice = S.visible.slice(p * PS, (p + 1) * PS);
-  var ids = slice.map(function(m){ return m.id; });
+  var ids = slice.filter(function(m){ return !m.fold; }).map(function(m){ return m.id; });
   slice.forEach(function(m){ (S.hints[m.id] || []).forEach(function(u){ ids.push(u.id); }); });
-  var texts = await getTexts(ids);
-  slice.forEach(function(m){ S.raw[m.id] = texts[m.id] || ''; });
-  return slice.map(function(m){ return hintHtml(m, texts) + msgHtml(m, texts[m.id] || ''); }).join('');
+  var texts = await getTexts(ids), prev = p > 0 ? S.visible[p * PS - 1] : null;
+  slice.forEach(function(m){ if (!m.fold) S.raw[m.id] = texts[m.id] || ''; });
+  return slice.map(function(m, k){
+    var before = k ? slice[k - 1] : prev, html;
+    if (m.fold) html = foldHtml(m);
+    else html = hintHtml(m, texts) + msgHtml(m, texts[m.id] || '', before && before.fold && before.first === m);
+    return html;
+  }).join('');
 }
 async function resetTo(p){
   p = Math.max(0, Math.min(p, lastPage()));
@@ -664,20 +693,20 @@ function chapHtml(m){
   var c = chapMeta(m);
   if (!S.edit) return '<div class="chap" id="c' + m.id + '"><button class="chapbtn" data-act="chap" data-id="' + m.id + '">' + esc(m.chap) + ' <span class="small">⚙︎</span></button><div class="chapbadges">' + badges(m) + '</div></div>';
   return '<div class="chap" id="c' + m.id + '"><div class="row" style="flex-wrap:nowrap"><button class="chapbtn" data-act="chapRename" data-id="' + m.id + '" style="flex:1">' + esc(m.chap) + ' <span class="small muted">✎</span></button><button class="ib" data-act="chap" data-id="' + m.id + '" aria-label="章節設定">⚙︎</button></div>' +
-    '<div class="chapbadges"><button class="badge st-' + c.status + '" data-act="chapStatus" data-id="' + m.id + '">' + STATUS[c.status] + ' ⟳</button> <button class="badge b18' + (c.adult ? '' : ' off') + '" data-act="chapAdult" data-id="' + m.id + '">18+' + (c.adult ? ' ✓' : '') + '</button>' + (c.hidden ? ' <span class="badge">先隱藏</span>' : '') + '</div></div>';
+    '<div class="chapbadges"><button class="badge st-' + c.status + '" data-act="chapStatus" data-id="' + m.id + '">' + STATUS[c.status] + ' ⟳</button> <button class="badge b18' + (c.adult ? '' : ' off') + '" data-act="chapAdult" data-id="' + m.id + '">18+' + (c.adult ? ' ✓' : '') + '</button> <button class="badge cat" data-act="chapCat" data-id="' + m.id + '">' + (CATS[c.cat] || '未分類') + ' ⟳</button>' + (c.hidden ? ' <span class="badge">先隱藏</span>' : '') + '</div></div>';
 }
 function articleHtml(m, text){
   var role = roleOf(S.story, m.speaker);
   if (m.del && !S.showDel) return m.merged ? '' : '<div class="stub" id="m' + m.id + '"><span style="flex:1">🗑 已刪除一則（' + esc(m.speaker) + '）</span><button class="btn sm" data-act="undel" data-id="' + m.id + '">復原</button></div>';
   var sel = S.edit && S.sel[m.id];
-  return '<article class="msg role-' + role + (m.del ? ' is-del' : '') + (sel ? ' sel' : '') + '" id="m' + m.id + '"><div class="mh">' +
+  return '<article class="msg role-' + role + (m.del ? ' is-del' : '') + (sel ? ' sel' : '') + (effCat(m) === 'fold' ? ' folded' : '') + '" id="m' + m.id + '"><div class="mh">' +
     (S.edit ? '<label class="selbox"><input type="checkbox" data-act="sel" data-id="' + m.id + '"' + (sel ? ' checked' : '') + ' aria-label="選取"></label>' : '') +
     '<span class="who">' + esc(m.speaker) + '</span><span class="sp">' + esc(m.time.slice(5, 16)) + '</span>' +
     (m.edited ? '<span class="badge">已編輯</span>' : '') + (m.del ? '<span class="badge">已刪除</span>' : '') +
     (S.edit ? '' : '<button class="ib" data-act="menu" data-id="' + m.id + '" aria-label="選項">⋯</button>') + '</div>' +
     '<div class="mb"' + (S.edit ? ' data-act="edit" data-id="' + m.id + '"' : '') + '>' + renderText(text, S.highlight) + '</div>' +
     (S.edit ? '<div class="tools">' + (m.del ? '<button data-act="undel" data-id="' + m.id + '">↩️ 復原</button>' :
-      (m.chap ? '' : '<button data-act="cut" data-id="' + m.id + '">✂️ 從這裡分章</button>') + '<button data-act="mergeNext" data-id="' + m.id + '">🔗 接上下一則</button><button data-act="del" data-id="' + m.id + '" class="t-del">🗑 刪除</button>') + '</div>' : '') +
+      (m.chap ? '' : '<button data-act="cut" data-id="' + m.id + '">✂️ 從這裡分章</button>') + '<button data-act="mergeNext" data-id="' + m.id + '">🔗 接上下一則</button>' + (m.cat === 'fold' ? '<button data-act="unfoldMsg" data-id="' + m.id + '">↩ 取消收起</button>' : '<button data-act="foldMsg" data-id="' + m.id + '">📦 收起</button>') + '<button data-act="del" data-id="' + m.id + '" class="t-del">🗑 刪除</button>') + '</div>' : '') +
     '</article>';
 }
 function hintHtml(m, texts){
@@ -688,18 +717,27 @@ function hintHtml(m, texts){
     return '<button class="uhint" data-act="uhint" data-id="' + u.id + '" data-full="' + esc(t) + '"><span class="uh-who">' + esc(u.speaker) + '</span>' + esc(short) + '</button>';
   }).join('');
 }
-function msgHtml(m, text){ return chapHtml(m) + articleHtml(m, text); }
+function msgHtml(m, text, noChap){ return (noChap ? '' : chapHtml(m)) + articleHtml(m, text); }
 async function redrawMsg(m, text){
   var el = document.getElementById('m' + m.id); if (!el) return;
   if (text === undefined) text = S.raw[m.id] !== undefined ? S.raw[m.id] : ((await getTexts([m.id]))[m.id] || '');
   S.raw[m.id] = text;
-  var ch = document.getElementById('c' + m.id); if (ch) ch.remove();
-  el.insertAdjacentHTML('beforebegin', chapHtml(m));
+  var foldFirst = S.visible.some(function(f){ return f.fold && f.first === m; });
+  if (!foldFirst) { var ch = document.getElementById('c' + m.id); if (ch) ch.remove(); el.insertAdjacentHTML('beforebegin', chapHtml(m)); }
   el.outerHTML = articleHtml(m, text) || '<span id="m' + m.id + '" hidden></span>';
 }
 function findLight(id){ for (var i = 0; i < S.light.length; i++) if (S.light[i].id === id) return S.light[i]; return null; }
 async function jumpTo(id, quiet){
   var pos = posOf(id), i;
+  if (pos < 0 && (S.foldMode || 'fold') === 'fold') {
+    var tl = findLight(id);
+    if (tl && effCat(tl) === 'fold') {
+      var hit = null;
+      for (i = 0; i < S.visible.length; i++) { var f = S.visible[i]; if (f.idx > tl.idx) break; if (f.fold) hit = f; }
+      if (hit) S.unfold[hit.first.id] = true;
+      computeVisible(); pos = posOf(id);
+    }
+  }
   if (pos < 0) {
     var t = findLight(id);
     for (i = 0; t && i < S.visible.length; i++) if (S.visible[i].idx >= t.idx) { pos = i; break; }
@@ -744,6 +782,10 @@ $('#view').addEventListener('click', function(e){
   var act = b.dataset.act, m = b.dataset.id ? findLight(+b.dataset.id) : null;
   if (!m) return;
   if (act === 'uhint') { var open = b.classList.toggle('open'); var t = b.dataset.full; b.lastChild.textContent = open || t.length <= 46 ? t : t.slice(0, 46) + '…'; return; }
+  if (act === 'fold') { S.unfold[m.id] = !S.unfold[m.id]; computeVisible(); rerenderLoaded(); return; }
+  if (act === 'foldMsg') { setCat([m], 'fold', '收起'); toast('已收起，閱讀時會縮成一行'); return; }
+  if (act === 'unfoldMsg') { setCat([m], '', '取消收起'); toast('已取消收起'); return; }
+  if (act === 'chapCat') { var cc = chapMeta(m), order = ['', 'main', 'side', 'daily', 'fold']; pushHist(snap('章節分類', [m])); cc.cat = order[(order.indexOf(cc.cat || '') + 1) % order.length]; saveMsg(m); computeVisible(); rerenderLoaded(); toast('章節分類：' + (CATS[cc.cat] || '未分類')); return; }
   if (act === 'menu') msgMenu(m.id);
   else if (act === 'chap') chapterEditor(m);
   else if (act === 'edit') { if (!b.querySelector('textarea') && !window.getSelection().toString()) editMsg(m); }
@@ -841,7 +883,7 @@ function toggleSel(id, on){
   if (on) {
     if (S.range && S.lastSel != null) {
       var a = posOf(S.lastSel), b = posOf(id);
-      if (a >= 0 && b >= 0) for (var k = Math.min(a, b); k <= Math.max(a, b); k++) if (!S.visible[k].del) S.sel[S.visible[k].id] = 1;
+      if (a >= 0 && b >= 0) for (var k = Math.min(a, b); k <= Math.max(a, b); k++) if (!S.visible[k].del && !S.visible[k].fold) S.sel[S.visible[k].id] = 1;
     }
     S.sel[id] = 1; S.lastSel = id;
   } else delete S.sel[id];
@@ -856,13 +898,14 @@ function updateSelBar(){
   if (!S.story || !S.edit || !n) { bar.hidden = true; updatePos(); return; }
   bar.hidden = false; $('#pos').hidden = true;
   bar.innerHTML = '<span>已選 <b>' + n + '</b> 則</span><button class="chip' + (S.range ? ' on' : '') + '" data-s="range">範圍選取' + (S.range ? '：開' : '') + '</button>' +
-    '<button class="btn sm" data-s="merge" style="margin-left:auto"' + (n < 2 ? ' disabled' : '') + '>🔗 合併</button><button class="btn sm danger" data-s="del">🗑 刪除</button><button class="ib" data-s="clear" aria-label="取消選取">✕</button>' +
+    '<button class="btn sm" data-s="cat" style="margin-left:auto">🏷 分類</button><button class="btn sm" data-s="merge"' + (n < 2 ? ' disabled' : '') + '>🔗 合併</button><button class="btn sm danger" data-s="del">🗑 刪除</button><button class="ib" data-s="clear" aria-label="取消選取">✕</button>' +
     (S.range ? '<div class="small muted" style="width:100%">範圍選取開著時，再勾一則，中間的訊息會全部選起來。</div>' : '');
 }
 $('#selbar').addEventListener('click', async function(e){
   var b = e.target.closest('[data-s]'); if (!b) return;
   var a = b.dataset.s;
   if (a === 'range') { S.range = !S.range; updateSelBar(); }
+  if (a === 'cat') { var sl = selected(); openCatSheet(sl, '把 ' + sl.length + ' 則標成…'); }
   if (a === 'clear') { S.sel = {}; S.lastSel = null; toggleSel(-1, false); }
   if (a === 'del') { var l = selected(); S.sel = {}; await softDel(l); toggleSel(-1, false); }
   if (a === 'merge') {
@@ -905,7 +948,7 @@ function chapMsgs(m){
   for (var j = i; j < S.light.length; j++) {
     var x = S.light[j];
     if (j > i && x.chap && !x.del) break;
-    if (x.del || roleOf(S.story, x.speaker) === 'user') continue;
+    if (x.del || x.cat === 'fold' || roleOf(S.story, x.speaker) === 'user') continue;
     out.push(x);
   }
   return out;
@@ -942,24 +985,9 @@ function chapterJson(m, body){
 }
 function badges(m){
   var c = chapMeta(m);
-  return '<span class="badge st-' + c.status + '">' + STATUS[c.status] + '</span>' + (c.adult ? ' <span class="badge b18">18+</span>' : '') + (c.hidden ? ' <span class="badge">先隱藏</span>' : '');
+  return (c.cat ? '<span class="badge cat">' + CATS[c.cat] + '</span> ' : '') + '<span class="badge st-' + c.status + '">' + STATUS[c.status] + '</span>' + (c.adult ? ' <span class="badge b18">18+</span>' : '') + (c.hidden ? ' <span class="badge">先隱藏</span>' : '');
 }
 
-function openChapters(){
-  var chs = chapList();
-  var done = chs.filter(function(m){ return chapMeta(m).status === 'done'; }).length;
-  openModal('<h2>章節 <span class="small muted">完成 ' + done + ' / ' + chs.length + '</span></h2>' + (chs.length ? '<div>' + chs.map(function(m){
-      var n = chapMsgs(m).reduce(function(a, x){ return a + x.len; }, 0);
-      return '<div class="list-btn"><div class="row" style="flex-wrap:nowrap"><button class="grow" data-j="' + m.id + '" style="border:none;background:none;text-align:left;padding:0;flex:1"><b>' + esc(m.chap) + '</b><div class="small muted">' + esc(m.time.slice(0, 10)) + ' · 約 ' + fmtNum(n) + ' 字</div><div>' + badges(m) + '</div></button><button class="btn sm" data-ce="' + m.id + '">設定</button></div></div>';
-    }).join('') + '</div>'
-    : '<p class="muted">還沒有章節。在任何一則訊息右上角按「⋯」→「從這則開始新章節」就能分章。</p>') +
-    '<div class="row" style="margin-top:12px"><button class="btn sm" id="jFirst">⇤ 最前面</button><button class="btn sm" id="jLast">最後面 ⇥</button>' + (chs.length ? '<button class="btn pri sm" id="jSite" style="margin-left:auto">🏰 匯出到黑曜石堡壘</button>' : '') + '</div>');
-  Array.prototype.forEach.call(document.querySelectorAll('[data-j]'), function(b){ b.onclick = function(){ closeModal(); jumpTo(+b.dataset.j); }; });
-  Array.prototype.forEach.call(document.querySelectorAll('[data-ce]'), function(b){ b.onclick = function(){ chapterEditor(findLight(+b.dataset.ce)); }; });
-  $('#jFirst').onclick = function(){ closeModal(); S.page = 0; renderPage(); };
-  $('#jLast').onclick = function(){ closeModal(); S.page = lastPage(); renderPage().then(function(){ window.scrollTo(0, document.body.scrollHeight); }); };
-  var js = $('#jSite'); if (js) js.onclick = openSiteExport;
-}
 
 function charBoxes(cls, selected){
   return knownChars().map(function(c){ return '<label class="pill"><input type="checkbox" class="' + cls + '" value="' + esc(c) + '"' + (selected.indexOf(c) >= 0 ? ' checked' : '') + '> ' + esc(c) + '</label>'; }).join('');
@@ -971,6 +999,7 @@ function chapterEditor(m){
   var n = msgs.reduce(function(a, x){ return a + x.len; }, 0);
   openModal('<h2>章節設定</h2><p class="small muted">本章 ' + msgs.length + ' 則（不含我方）· 約 ' + fmtNum(n) + ' 字</p>' +
     '<div class="field"><label>章節標題</label><input type="text" id="eTitle" value="' + esc(m.chap) + '"></div>' +
+    '<div class="field"><label>分類</label><div class="seg">' + [['', '未分類']].concat(Object.keys(CATS).map(function(k){ return [k, CATS[k]]; })).map(function(x){ return '<label><input type="radio" name="eCat" value="' + x[0] + '"' + ((c.cat || '') === x[0] ? ' checked' : '') + '><span>' + x[1] + '</span></label>'; }).join('') + '</div></div>' +
     '<div class="field"><label>整理狀態</label><div class="seg">' + Object.keys(STATUS).map(function(k){ return '<label><input type="radio" name="eSt" value="' + k + '"' + (c.status === k ? ' checked' : '') + '><span>' + STATUS[k] + '</span></label>'; }).join('') + '</div></div>' +
     '<label class="opt"><input type="checkbox" id="eAdult"' + (c.adult ? ' checked' : '') + '><span class="grow">成人內容（18+）<div class="small muted">網站上讀者要先確認年齡才能看</div></span></label>' +
     '<label class="opt"><input type="checkbox" id="eHidden"' + (c.hidden ? ' checked' : '') + '><span class="grow">上傳後先隱藏（不公開）</span></label>' +
@@ -989,12 +1018,12 @@ function chapterEditor(m){
     if (ord && !/^\d+$/.test(ord)) { toast('第幾章請填數字'); return false; }
     var t = $('#eTitle').value.trim(); if (!t) { toast('章節標題不能空白'); return false; }
     m.chap = t; c.id = id; c.date = date; c.order = ord;
-    c.status = (document.querySelector('[name=eSt]:checked') || {}).value || 'todo';
+    c.status = (document.querySelector('[name=eSt]:checked') || {}).value || 'todo'; c.cat = (document.querySelector('[name=eCat]:checked') || {}).value || '';
     c.adult = $('#eAdult').checked; c.hidden = $('#eHidden').checked;
     if ($('.eChar')) { var sel = checked('eChar'); c.characters = sel.join() === s.chars.join() ? null : sel; }
     return true;
   }
-  $('#eSave').onclick = async function(){ var h = snap('章節設定', [m]); if (!collect()) return; pushHist(h); await saveMsg(m); await refreshStats(); renderPage(true); toast('已儲存'); openChapters(); };
+  $('#eSave').onclick = async function(){ var h = snap('章節設定', [m]); if (!collect()) return; pushHist(h); await saveMsg(m); await refreshStats(); computeVisible(); renderPage(true); toast('已儲存'); openChapters(); };
   $('#eBack').onclick = openChapters;
   $('#eJump').onclick = function(){ closeModal(); jumpTo(m.id); };
   $('#eCopy').onclick = function(){
@@ -1041,11 +1070,11 @@ function openSiteExport(){
     '<div id="xKindSide"' + (s.kind === 'side' ? '' : ' hidden') + '><div class="field"><label>主角</label><div class="pills">' + knownChars().map(function(c){ return '<label class="pill"><input type="radio" name="xSide" value="' + esc(c) + '"' + (s.sideChar === c ? ' checked' : '') + '> ' + esc(c) + '</label>'; }).join('') + '</div></div></div>' +
     '<div class="row" style="gap:10px"><div class="field" style="flex:1"><label>網址代號開頭</label><input type="text" id="xPrefix" value="' + esc(s.prefix) + '" placeholder="例如：lg" autocapitalize="off"></div><div class="field" style="width:110px"><label>從第幾章開始</label><input type="text" inputmode="numeric" id="xStart" value="' + esc(s.start || 1) + '"></div></div>' +
     '<p class="small muted">沒有另外設定的章節，網址代號會自動變成「開頭-章數」，例如 lg-5。</p>' +
-    '<h2 style="margin-top:18px">要匯出的章節</h2><div class="row" style="margin-bottom:6px"><button class="btn sm" id="xAll">全選</button><button class="btn sm" id="xDone">只選完成的</button><button class="btn sm" id="xNone">全不選</button></div>' +
+    '<h2 style="margin-top:18px">要匯出的章節</h2><div class="row" style="margin-bottom:6px"><button class="btn sm" id="xAll">全選</button><button class="btn sm" id="xDone">只選完成的</button><button class="btn sm" id="xMain">只選主線＋支線</button><button class="btn sm" id="xNone">全不選</button></div>' +
     '<div class="card" style="padding:2px 12px" id="xList"></div>' +
     '<div class="row" style="margin-top:12px"><button class="btn pri" id="xZip" style="flex:1">📦 下載選取的章節（ZIP）</button></div>' +
     '<p class="small muted">每章會變成一個 .json 檔，直接對應網站的格式。解壓縮後到 GitHub 的 <b id="xPath">content/' + (s.kind === 'side' ? 'side-stories' : 'chapters') + '</b> 資料夾，按 Add file → Upload files 上傳就會出現在網站上。也可以在章節設定裡用「複製內文」貼到後台。</p>');
-  var sel = {}; chs.forEach(function(m){ sel[m.id] = chapMeta(m).status === 'done'; });
+  var sel = {}; chs.forEach(function(m){ sel[m.id] = (chapMeta(m).status === 'done' && ['daily', 'fold'].indexOf(chapMeta(m).cat) < 0); });
   function save(){
     s.kind = (document.querySelector('[name=xKind]:checked') || {}).value || 'chapters';
     s.series = $('#xSeries').value.trim(); s.prefix = $('#xPrefix').value.trim();
@@ -1069,6 +1098,7 @@ function openSiteExport(){
   $('#xAll').onclick = function(){ chs.forEach(function(m){ sel[m.id] = true; }); list(); };
   $('#xNone').onclick = function(){ chs.forEach(function(m){ sel[m.id] = false; }); list(); };
   $('#xDone').onclick = function(){ chs.forEach(function(m){ sel[m.id] = chapMeta(m).status === 'done'; }); list(); };
+  var xm = $('#xMain'); if (xm) xm.onclick = function(){ chs.forEach(function(m){ sel[m.id] = ['main', 'side'].indexOf(chapMeta(m).cat) >= 0; }); list(); };
   $('#xZip').onclick = async function(){
     save();
     if (s.prefix && !ID_RE.test(s.prefix)) return toast('網址代號開頭只能用英文、數字、- 和 _');
@@ -1093,6 +1123,8 @@ function openSiteExport(){
 /* ---- 整理工具：尋找取代、錯字檢查 ---- */
 function openTools(){
   openModal('<h2>🧹 整理工具</h2><div>' +
+    '<button class="list-btn" id="tlTri"><b>⚡ 快速分類</b><div class="small muted">一章一章顯示開頭結尾，按一下就分成主線／支線／日常／收起</div></button>' +
+    '<button class="list-btn" id="tlFold"><b>🔍 找出可能不重要的段落</b><div class="small muted">把很短的來回閒聊挑出來，決定要不要收起</div></button>' +
     '<button class="list-btn" id="tlSug"><b>✨ 自動建議分章</b><div class="small muted">依時間間隔、旁白出場等找出可能的章節切點，一個一個採用或略過</div></button>' +
     '<button class="list-btn" id="tlDup"><b>♻️ 修補截斷、重複的回覆</b><div class="small muted">找出被截斷、下一則又重講一次，或重新生成留下的重複回覆</div></button>' +
     '<button class="list-btn" id="tlRep"><b>🔁 尋找與取代</b><div class="small muted">一次修改整個存檔，例如統一角色稱呼、刪掉固定的句子</div></button>' +
@@ -1100,6 +1132,8 @@ function openTools(){
     '</div>');
   $('#tlRep').onclick = openReplace;
   $('#tlSug').onclick = openChapSuggest;
+  $('#tlTri').onclick = openTriage;
+  $('#tlFold').onclick = openFoldSuggest;
   $('#tlDup').onclick = openDupes;
   $('#tlTypo').onclick = openTypo;
 }
@@ -1433,6 +1467,149 @@ async function openDupes(){
   draw();
 }
 
+/* ---- 分類與收起 ---- */
+var CATS = {main:'⭐ 主線', side:'🌿 支線', daily:'☕ 日常', fold:'📦 收起'};
+function effCat(m){ if (m.cat) return m.cat; var c = S.chapOf && S.chapOf[m.id]; return (c && c.cm && c.cm.cat) || ''; }
+function foldHtml(f){
+  return (f.first.chap ? chapHtml(f.first) : '') +
+    '<div class="foldbar' + (f.open ? ' open' : '') + '" id="m' + f.id + '" data-act="fold" data-id="' + f.first.id + '"><span>' +
+    (f.open ? '📂 收起的劇情 · ' + f.n + ' 則' : '📦 已收起 ' + f.n + ' 則 · 約 ' + fmtNum(f.len) + ' 字') +
+    '</span><span class="small">' + (f.open ? '收合 ▴' : '展開 ▾') + '</span></div>';
+}
+function markDirty(){ S.dirty = true; }
+async function setCat(list, cat, label){
+  pushHist(snap(label || ('分類：' + (CATS[cat] || '清除')), list));
+  list.forEach(function(m){ if (cat) m.cat = cat; else delete m.cat; });
+  await putLights(list);
+  computeVisible(); renderTop(); await rerenderLoaded();
+}
+function openCatSheet(list, title){
+  openModal('<h2>' + esc(title) + '</h2><div class="grid4">' + Object.keys(CATS).map(function(k){ return '<button class="btn big" data-c="' + k + '">' + CATS[k] + '</button>'; }).join('') + '</div>' +
+    '<button class="btn sm" data-c="" style="margin-top:10px">清除分類</button><p class="small muted">「收起」的訊息閱讀時會縮成一行，匯出章節時也不會放進去。</p>');
+  Array.prototype.forEach.call(document.querySelectorAll('[data-c]'), function(b){ b.onclick = async function(){
+    closeModal(); S.sel = {}; updateSelBar(); await setCat(list, b.dataset.c); toast(b.dataset.c ? '已標為' + CATS[b.dataset.c] : '已清除分類');
+  }; });
+}
+
+/* ---- ⚡ 快速分類（一章一章分） ---- */
+function openTriage(){
+  var chs = chapList();
+  if (!chs.length) {
+    openModal('<h2>⚡ 快速分類</h2><p class="muted">要先分好章節才能快速分類。可以用「✨ 自動建議分章」先粗分一輪。</p><button class="btn pri" id="trSug">✨ 去自動建議分章</button>');
+    $('#trSug').onclick = openChapSuggest; return;
+  }
+  var onlyNew = lsGet('triNew', true), list = onlyNew ? chs.filter(function(m){ return !chapMeta(m).cat; }) : chs.slice(), i = 0;
+  async function show(){
+    if (i >= list.length) {
+      var cnt = {}; chs.forEach(function(m){ var k = chapMeta(m).cat || 'none'; cnt[k] = (cnt[k] || 0) + 1; });
+      openModal('<h2>⚡ 快速分類</h2><p>🎉 ' + (list.length ? '這一輪分類完成了！' : '所有章節都分類過了。') + '</p><div class="card small">' + Object.keys(CATS).map(function(k){ return CATS[k] + ' ' + (cnt[k] || 0) + ' 章'; }).join('　') + (cnt.none ? '　未分類 ' + cnt.none + ' 章' : '') + '</div>' +
+        '<div class="row"><button class="btn sm" id="trAll">重新全部看一次</button><button class="btn pri sm" id="trChap" style="margin-left:auto">☰ 看章節列表</button></div>');
+      $('#trAll').onclick = function(){ lsSet('triNew', false); openTriage(); };
+      $('#trChap').onclick = openChapters;
+      return;
+    }
+    var m = list[i], c = chapMeta(m), msgs = chapMsgs(m), n = msgs.reduce(function(a, x){ return a + x.len; }, 0);
+    var tx = msgs.length ? await getTexts([msgs[0].id, msgs[msgs.length - 1].id]) : {};
+    var head = msgs.length ? hintText(tx[msgs[0].id] || '').slice(0, 150) : '', tail = msgs.length > 1 ? hintText(tx[msgs[msgs.length - 1].id] || '').slice(-150) : '';
+    openModal('<h2>⚡ 快速分類 <span class="small muted">' + (i + 1) + ' / ' + list.length + '</span></h2>' +
+      '<div class="progress" style="margin-top:0"><div style="width:' + Math.round(i / list.length * 100) + '%"></div></div>' +
+      '<div class="card" style="margin-top:6px"><b style="font-size:17px">' + esc(m.chap) + '</b><div class="small muted">' + esc(m.time.slice(0, 10)) + ' · ' + msgs.length + ' 則 · 約 ' + fmtNum(n) + ' 字' + (c.cat ? ' · 目前：' + CATS[c.cat] : '') + '</div>' +
+      '<p class="small" style="line-height:1.7;margin:8px 0 0">' + esc(head) + '…</p>' + (tail ? '<p class="small muted" style="line-height:1.7;margin:6px 0 0">⋯⋯ ' + esc(tail) + '</p>' : '') + '</div>' +
+      '<div class="grid4">' + Object.keys(CATS).map(function(k){ return '<button class="btn big' + (c.cat === k ? ' pri' : '') + '" data-t="' + k + '">' + CATS[k] + '</button>'; }).join('') + '</div>' +
+      '<div class="row" style="margin-top:10px"><button class="btn sm" id="trPrev"' + (i ? '' : ' disabled') + '>‹ 上一章</button><button class="btn sm" id="trSkip">跳過 ›</button><button class="btn sm" id="trSee" style="margin-left:auto">👁 看全文</button></div>' +
+      '<label class="opt small"><input type="checkbox" id="trNew"' + (onlyNew ? ' checked' : '') + '><span class="grow">只看還沒分類的章節</span></label>');
+    Array.prototype.forEach.call(document.querySelectorAll('[data-t]'), function(b){ b.onclick = async function(){
+      pushHist(snap('分類章節', [m])); c.cat = b.dataset.t; await saveMsg(m); markDirty(); i++; show();
+    }; });
+    $('#trPrev').onclick = function(){ if (i) { i--; show(); } };
+    $('#trSkip').onclick = function(){ i++; show(); };
+    $('#trSee').onclick = function(){ closeModal(); jumpTo(m.id); toast('看完可以從 🧹 →「⚡ 快速分類」回來繼續'); };
+    $('#trNew').onchange = function(){ lsSet('triNew', this.checked); openTriage(); };
+  }
+  show();
+}
+
+/* ---- 🔍 找出可能不重要的段落 ---- */
+async function openFoldSuggest(){
+  var st = S.story, o = lsGet('foldSug', {max:150, min:3}), skip = st.foldSkip || {};
+  openModal('<h2>🔍 可能不重要的段落</h2><p class="muted">分析中…</p>');
+  var alive = S.light.filter(function(m){ return !m.del; }), runs = [], run = null, chars = 0;
+  function end(){
+    if (run) { while (run.length && roleOf(st, run[run.length - 1].speaker) === 'user') run.pop(); }
+    if (run && run.length && chars >= o.min && !skip[run[0].id]) runs.push(run);
+    run = null; chars = 0;
+  }
+  alive.forEach(function(m){
+    var role = roleOf(st, m.speaker), ec = effCat(m);
+    if (m.chap) end();
+    if (ec === 'fold' || ec === 'main' || role === 'sys' || (role === 'char' && m.len >= o.max)) { end(); return; }
+    (run = run || []).push(m); if (role === 'char') chars++;
+  });
+  end();
+  var firstChar = runs.slice(0, 100).map(function(r){ return (r.filter(function(m){ return roleOf(st, m.speaker) === 'char'; })[0] || r[0]).id; });
+  var tx = await getTexts(firstChar);
+  function draw(){
+    var html = '<h2>🔍 可能不重要的段落</h2><div class="card" style="padding:6px 12px;margin-top:0">' +
+      '<div class="opt"><span class="grow">AI 回覆少於</span><select id="fsMax" class="sel">' + [80, 150, 300, 500].map(function(v){ return '<option value="' + v + '"' + (o.max === v ? ' selected' : '') + '>' + v + ' 字</option>'; }).join('') + '</select></div>' +
+      '<div class="opt"><span class="grow">而且連續至少</span><select id="fsMin" class="sel">' + [1, 2, 3, 5, 8].map(function(v){ return '<option value="' + v + '"' + (o.min === v ? ' selected' : '') + '>' + v + ' 則</option>'; }).join('') + '</select></div></div>' +
+      '<p class="small muted">很短的來回對話通常是閒聊或過場。這裡只是列出來讓你決定，不會自動收起；已經標成「主線」的不會列出。</p>';
+    if (!runs.length) { openModal(html + '<p class="muted">沒有找到符合條件的段落。</p>'); bind(); return; }
+    html += '<div class="row" style="margin-bottom:8px"><span class="small muted" style="flex:1">共 ' + runs.length + ' 段</span><button class="btn pri sm" id="fsAll">全部收起</button></div>';
+    html += runs.slice(0, 100).map(function(r, i){
+      var len = r.reduce(function(a, m){ return a + m.len; }, 0), pv = hintText(tx[firstChar[i]] || '').slice(0, 80);
+      return '<div class="card" style="padding:10px 12px"><div class="small muted">' + esc(r[0].time.slice(5, 16)) + ' ～ ' + esc(r[r.length - 1].time.slice(11, 16)) + ' · ' + r.length + ' 則 · 約 ' + fmtNum(len) + ' 字</div>' +
+        '<div class="small" style="margin:6px 0;line-height:1.6">' + esc(pv) + '…</div>' +
+        '<div class="row"><button class="btn sm pri" data-fo="' + i + '">📦 收起這段</button><button class="btn sm" data-fs="' + i + '">略過</button><button class="ib" data-fe="' + i + '" aria-label="看內容" style="margin-left:auto">👁</button></div></div>';
+    }).join('') + (runs.length > 100 ? '<p class="small muted">先列前 100 段。</p>' : '');
+    openModal(html); bind();
+    Array.prototype.forEach.call(document.querySelectorAll('[data-fo]'), function(b){ b.onclick = async function(){
+      var r = runs[+b.dataset.fo]; pushHist(snap('收起 ' + r.length + ' 則', r)); r.forEach(function(m){ m.cat = 'fold'; }); await putLights(r); markDirty();
+      runs.splice(runs.indexOf(r), 1); firstChar.splice(+b.dataset.fo, 1); toast('已收起 ' + r.length + ' 則'); draw();
+    }; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-fs]'), function(b){ b.onclick = async function(){
+      var r = runs[+b.dataset.fs]; skip[r[0].id] = 1; st.foldSkip = skip; await putStory(st); runs.splice(runs.indexOf(r), 1); firstChar.splice(+b.dataset.fs, 1); draw();
+    }; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-fe]'), function(b){ b.onclick = function(){ closeModal(); jumpTo(runs[+b.dataset.fe][0].id); }; });
+    $('#fsAll').onclick = async function(){
+      var all = [].concat.apply([], runs);
+      var ok = await ask({title:'收起全部 ' + runs.length + ' 段？', body:'共 ' + fmtNum(all.length) + ' 則訊息會收起來（不是刪除）。按上方 ↶ 可以一次復原。', ok:'全部收起'});
+      if (!ok) return draw();
+      pushHist(snap('收起 ' + runs.length + ' 段', all)); all.forEach(function(m){ m.cat = 'fold'; });
+      for (var k = 0; k < all.length; k += 2000) await putLights(all.slice(k, k + 2000));
+      runs = []; markDirty(); toast('已收起 ' + fmtNum(all.length) + ' 則'); draw();
+    };
+  }
+  function bind(){
+    function re(){ o = {max:+$('#fsMax').value, min:+$('#fsMin').value}; lsSet('foldSug', o); openFoldSuggest(); }
+    $('#fsMax').onchange = re; $('#fsMin').onchange = re;
+  }
+  draw();
+}
+
+/* ---- 章節列表（含分類篩選） ---- */
+function openChapters(){
+  var chs = chapList(), f = S.chapFilter || 'all';
+  var done = chs.filter(function(m){ return chapMeta(m).status === 'done'; }).length;
+  var cnt = {}; chs.forEach(function(m){ var k = chapMeta(m).cat || 'none'; cnt[k] = (cnt[k] || 0) + 1; });
+  var shown = chs.filter(function(m){ var k = chapMeta(m).cat || 'none'; return f === 'all' ? k !== 'fold' : f === 'everything' ? true : k === f; });
+  var filt = '<div class="pills" style="margin-bottom:8px">' + [['all', '全部（不含收起）'], ['main', CATS.main], ['side', CATS.side], ['daily', CATS.daily], ['fold', CATS.fold], ['none', '未分類'], ['everything', '真的全部']].filter(function(x){ return x[0] === 'all' || x[0] === 'everything' || cnt[x[0]]; }).map(function(x){
+    return '<button class="chip' + (f === x[0] ? ' on' : '') + '" data-cf="' + x[0] + '">' + x[1] + (cnt[x[0]] ? ' ' + cnt[x[0]] : '') + '</button>';
+  }).join('') + '</div>';
+  openModal('<h2>章節 <span class="small muted">完成 ' + done + ' / ' + chs.length + '</span></h2>' + (chs.length ? filt + '<div>' + shown.map(function(m){
+      var n = chapMsgs(m).reduce(function(a, x){ return a + x.len; }, 0);
+      return '<div class="list-btn"><div class="row" style="flex-wrap:nowrap"><button class="grow" data-j="' + m.id + '" style="border:none;background:none;text-align:left;padding:0;flex:1"><b>' + esc(m.chap) + '</b><div class="small muted">' + esc(m.time.slice(0, 10)) + ' · 約 ' + fmtNum(n) + ' 字</div><div>' + badges(m) + '</div></button><button class="btn sm" data-ce="' + m.id + '">設定</button></div></div>';
+    }).join('') + (shown.length ? '' : '<p class="muted small">這個分類沒有章節。</p>') + '</div>'
+    : '<p class="muted">還沒有章節。可以到 🧹 用「✨ 自動建議分章」，或在整理模式下按「✂️ 從這裡分章」。</p>') +
+    '<div class="row" style="margin-top:12px"><button class="btn sm" id="jFirst">⇤ 最前面</button><button class="btn sm" id="jLast">最後面 ⇥</button>' + (chs.length ? '<button class="btn sm" id="jTri">⚡ 快速分類</button><button class="btn pri sm" id="jSite" style="margin-left:auto">' + '🏰 匯出到黑曜石堡壘' + '</button>' : '') + '</div>');
+  Array.prototype.forEach.call(document.querySelectorAll('[data-cf]'), function(b){ b.onclick = function(){ S.chapFilter = b.dataset.cf; openChapters(); }; });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-j]'), function(b){ b.onclick = function(){ closeModal(); jumpTo(+b.dataset.j); }; });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-ce]'), function(b){ b.onclick = function(){ chapterEditor(findLight(+b.dataset.ce)); }; });
+  $('#jFirst').onclick = function(){ closeModal(); S.page = 0; renderPage(); };
+  $('#jLast').onclick = function(){ closeModal(); S.page = lastPage(); renderPage().then(function(){ window.scrollTo(0, document.body.scrollHeight); }); };
+  var js = $('#jSite'); if (js) js.onclick = openSiteExport;
+  var jt = $('#jTri'); if (jt) jt.onclick = openTriage;
+}
+
 /* ---- ZIP（不壓縮，免外部函式庫） ---- */
 var CRC_T = (function(){ var t = new Uint32Array(256); for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 function crc32(b){ var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
@@ -1459,12 +1636,12 @@ function makeZip(files){
 
 /* ---- 搜尋 ---- */
 function openSearch(){
-  openModal('<h2>搜尋這個存檔</h2><div class="field"><input type="search" id="sq" placeholder="輸入關鍵字，例如：月隱草" value="' + esc(S.highlight || '') + '"></div><div class="row"><button class="btn pri sm" id="sGo">搜尋</button><span class="small muted">只搜尋目前顯示中的訊息</span></div><div id="sRes" style="margin-top:10px"></div>');
+  openModal('<h2>搜尋這個存檔</h2><div class="field"><input type="search" id="sq" placeholder="輸入關鍵字，例如：月隱草" value="' + esc(S.highlight || '') + '"></div><div class="row"><button class="btn pri sm" id="sGo">搜尋</button><span class="small muted">不含回收區（收起的劇情也會搜到）</span></div><div id="sRes" style="margin-top:10px"></div>');
   var inp = $('#sq'); setTimeout(function(){ inp.focus(); }, 50);
   var go = async function(){
     var q = inp.value.trim(); if (!q) return;
     var box = $('#sRes'); box.innerHTML = '<p class="muted">搜尋中…</p>';
-    var vis = {}; S.visible.forEach(function(m){ vis[m.id] = m; });
+    var vis = {}; S.light.forEach(function(m){ if (!m.del && (S.showUser || roleOf(S.story, m.speaker) !== 'user')) vis[m.id] = m; });
     var res = [], ql = q.toLowerCase(), total = 0;
     await new Promise(function(resolve, reject){
       var r = store('texts').index('story').openCursor(S.story.id);
@@ -1591,7 +1768,7 @@ async function exportJson(){
   var texts = await allTexts(S.light, function(p){ prog(p * .95); });
   var data = {app:'story-archive', version:1, exported:new Date().toISOString(),
     story:{title:st.title, character:st.character, userSpeakers:st.userSpeakers, tags:st.tags, summary:st.summary, created:st.created, files:st.files},
-    messages:S.light.map(function(m){ return {time:m.time, speaker:m.speaker, idx:m.idx, del:m.del, merged:m.merged || 0, chap:m.chap, cm:m.cm || null, edited:m.edited, k:m.k, text:texts[m.id] || ''}; })};
+    messages:S.light.map(function(m){ return {time:m.time, speaker:m.speaker, idx:m.idx, del:m.del, merged:m.merged || 0, cat:m.cat || '', chap:m.chap, cm:m.cm || null, edited:m.edited, k:m.k, text:texts[m.id] || ''}; })};
   delete $('#modal').dataset.lock; closeModal();
   var d = new Date(), stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
   await shareOrDownload(safeName(st.title || st.character) + '_備份_' + stamp + '.json', JSON.stringify(data), 'application/json');
