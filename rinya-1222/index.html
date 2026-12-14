@@ -95,7 +95,7 @@ button{font:inherit;color:inherit}
 #title h1 span{display:block}
 #title .tag{margin:10px 0 0;color:#e4def5;font-size:15px;text-shadow:0 1px 6px #000}
 #title .foot{margin-top:auto;width:min(100%,340px);display:grid;gap:8px}
-#load{font-size:14px;color:var(--mute)}
+#load{font-size:13px;line-height:1.5;color:var(--mute);word-break:break-all}
 #gal,#view{position:fixed;inset:0;z-index:9;display:none}
 #gal{background:rgba(5,5,14,.94);overflow:auto;padding:max(20px,env(safe-area-inset-top)) 16px 24px}
 #gal.on,#view.on{display:block}
@@ -193,7 +193,8 @@ const MOM=[
 const MAP={};
 for(const line of URLS.split(/\n+/)){const u=line.split('|')[0].trim();if(!/^https?:\/\//.test(u))continue;
   const m=(u.split('?')[0].split('/').pop()||'').match(/^(.+?)(?:-\d{8}-\d{6}(?:-\d+)?)?\.(?:webp|png|jpe?g)$/i);if(m)MAP[m[1].toLowerCase()]=u}
-const U=n=>(window.ART_DATA&&window.ART_DATA[n])||MAP[n]||BASE+n+'.webp?v='+VER;
+const U0=n=>(window.ART_DATA&&window.ART_DATA[n])||MAP[n]||BASE+n+'.webp?v='+VER;
+const OK={};const U=n=>OK[n]||U0(n);
 const $=s=>document.querySelector(s);
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const css=document.documentElement.style;
@@ -209,9 +210,12 @@ const has=id=>save.m.includes(id);
 const ALL=[...Object.values(BG),...Object.values(RIN),...Object.values(NOA),...CG.map(c=>c[1]),...Object.values(UI)];
 let loaded=0;const startB=$('#start'),loadT=$('#load'),failed=[];
 const done1=()=>{loaded++;loadT.textContent=`載入中 ${loaded} / ${ALL.length}`;if(loaded===ALL.length){
-  loadT.textContent=failed.length?`有 ${failed.length} 張圖片載入失敗，畫面可能會缺圖。`:'';if(failed.length)console.warn('載入失敗的圖片：',failed.map(U));
+  loadT.textContent=failed.length?`有 ${failed.length} 張圖片載入失敗：${failed.join('、')}`:'';if(failed.length)console.warn('載入失敗的圖片：',failed.map(U));
   startB.disabled=false}};
-for(const n of ALL){const im=new Image();im.onload=done1;im.onerror=()=>{failed.push(n);done1()};im.src=U(n)}
+for(const n of ALL){const im=new Image(),alt=BASE+n+'.webp';let retried=false;
+  im.onload=()=>{OK[n]=im.src;done1()};
+  im.onerror=()=>{if(!retried&&U0(n)!==alt&&!U0(n).startsWith('data:')){retried=true;im.src=alt;return}failed.push(n);done1()};
+  im.src=U0(n)}
 
 /* 畫面圖層 */
 const blur=$('#blur'),rinW=$('#rinW'),rinI=$('#rin'),dim=$('#dim'),cgI=$('#cg'),hots=$('#hots');
