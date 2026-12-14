@@ -299,11 +299,11 @@ function shot(e){const r=$('#stage').getBoundingClientRect();let x,y;
 let shots=0;
 function hot(k,e){
   if(talking||cgOn)return;if(H&&k===H.k)return;
-  if(scene==='kitchen'&&k==='berry'&&mode==='hold'&&!ate){ate=true;H=null;held=false;cancelAnimationFrame(raf);opts.innerHTML='';say([['','sly','諾雅趁沒人看見，偷吃了一顆草莓。'],['諾雅','smile','（……很甜。他應該也會喜歡。）']],()=>{got('berry');whip()});return}
+  if(scene==='kitchen'&&k==='berry'&&mode==='hold'&&!ate){ate=true;H=null;held=false;cancelAnimationFrame(raf);opts.innerHTML='';say([['','sly','諾雅趁沒人看見，偷吃了一顆草莓'],['諾雅','smile','（……很甜，他應該也會喜歡）']],()=>{got('berry');whip()});return}
   if(scene==='study'&&mode==='clues'){if(k in clues&&!seen.has(k))look(k);else if(eggs[k])eggs[k]();return}
   if(scene!=='roof')return;
-  if(k==='scope'&&mode!=='wish'){toast('諾雅湊到望遠鏡前看了一眼，鏡頭裡是今晚最亮的那片星空。',2800);if(!has('scope'))setTimeout(()=>got('scope'),2900);return}
-  if(k==='sky'&&mode==='wish'){shot(e);setMode('');got('wish');setTimeout(()=>say([['','smile','一顆流星劃了過去。'],['','soft','諾雅許完願睜開眼，他還閉著眼睛。']],hand),RM?0:1100);return}
+  if(k==='scope'&&mode!=='wish'){toast('諾雅湊到望遠鏡前看了一眼，鏡頭裡是今晚最亮的那片星空',2800);if(!has('scope'))setTimeout(()=>got('scope'),2900);return}
+  if(k==='sky'&&mode==='wish'){shot(e);setMode('');got('wish');setTimeout(()=>say([['','smile','一顆流星劃了過去'],['','soft','諾雅許完願睜開眼，他還閉著眼睛']],hand),RM?0:1100);return}
   if(k==='chair'&&mode==='chair'){opts.innerHTML='';sitDown()}
 }
 $('#endSky').addEventListener('click',e=>{if(mode!=='end')return;shot(e);if(++shots>=3)got('stars')});
@@ -314,11 +314,11 @@ let pts=new Set(),way=0,ending='',ate=false;
 function prologue(){
   black(false);ate=false;seen.clear();pts=new Set();cream=true;way=0;ending='';H=null;shots=0;hideCG();rin(false);fx('#steam',0);fx('#spark',0);
   setBg('kitchen');setScene('kitchen');setMode('');
-  say(['十二月二十二日，傍晚','黑曜石堡壘的廚房裡，只聽得見爐火的聲音',['諾雅','smile','（蛋糕烤好了，草莓也洗好了。只剩奶油）'],['諾雅','sly','（在今晚之前，絕對不能讓他發現）']],whip);
+  say(['十二月二十二日，傍晚','黑曜石堡壘的廚房裡，只聽得見爐火的聲音',['諾雅','smile','（蛋糕烤好了，草莓也洗好了只剩奶油）'],['諾雅','sly','（在今晚之前，絕對不能讓他發現）']],whip);
 }
 function whip(){
   hint('按住打蛋器，把奶油打發，桌上的東西也可以點點看');
-  hold({k:'bowl',label:'按住打發奶油',dur:1800,onp:()=>{},done:()=>say([()=>showCG('kitchen'),['','surprise','打得太起勁，奶油濺上了臉頰，也沾到了袖口'],['','pout','抹面的時候手一抖，蛋糕也歪了一點'],['諾雅','pout','（……算了，他應該不會介意吧）'],()=>hideCG(),['','smile','她把蛋糕端上觀星台，擺好兩張椅子，倒好兩杯熱茶。'],['諾雅','sly','（好。接下來，去把壽星帶上樓。）']],act1)});
+  hold({k:'bowl',label:'按住打發奶油',dur:1800,onp:()=>{},done:()=>say([()=>showCG('kitchen'),['','surprise','打得太起勁，奶油濺上了臉頰，也沾到了袖口'],['','pout','抹面的時候手一抖，蛋糕也歪了一點'],['諾雅','pout','（……算了，他應該不會介意吧）'],()=>hideCG(),['','smile','她把蛋糕端上觀星台，擺好兩張椅子，倒好兩杯熱茶'],['諾雅','sly','（好，接下來，去把壽星帶上樓）']],act1)});
 }
 
 /* ===== 第一幕 ===== */
@@ -328,7 +328,7 @@ const clues={
   sleeve:{label:'袖口'}
 };
 const eggs={
-  poke:()=>say([['','sly','茶杯旁邊擺著兩張符紙，上面的紫色咒文還微微發著光'],['','sly','諾雅好奇地伸出手指'],['凜夜','work','「別碰」'],['凜夜','work','「剛封好的，碰了會疼」'],'他說這話的時候，連頭都沒抬。',['諾雅','pout','（……明明一眼都沒看過來，怎麼知道的。）']],()=>{got('poke');menu1()}),
+  poke:()=>say([['','sly','茶杯旁邊擺著兩張符紙，上面的紫色咒文還微微發著光'],['','sly','諾雅好奇地伸出手指'],['凜夜','work','「別碰」'],['凜夜','work','「剛封好的，碰了會疼」'],'他說這話的時候，連頭都沒抬',['諾雅','pout','（……明明一眼都沒看過來，怎麼知道的）']],()=>{got('poke');menu1()}),
   window:()=>say(['窗外沒有雲，月亮很亮',['諾雅','soft','（從觀星台看，會更清楚吧）']],()=>{got('moon');menu1()})
 };
 function act1(){
@@ -356,8 +356,8 @@ function look(k){
 /* ===== 第二幕 ===== */
 const ways=[
   {label:'「觀星台的結界好像有點問題」',lines:[['諾雅','sly','「觀星台的結界好像有點問題」'],['凜夜','look','「妳下午才要我補過」'],'他看了她一眼，伸手去拿大衣',()=>face('coat'),['凜夜','coat','「走吧，我陪妳去看」']]},
-  {label:'「過來陪我一下。」',lines:[['諾雅','smile','「過來陪我一下」'],['凜夜','look','「怎麼了？」'],['諾雅','shy','「沒怎麼，就是想你過來」'],()=>face('smile'),'他把筆擱下，自己闔上委託簿。',['凜夜','smile','「好，妳帶路」']]},
-  {label:'伸手把委託簿闔上。',lines:[()=>showCG('book'),'諾雅伸手，把委託簿闔上。','他低頭看著她壓在封面上的手。',['凜夜',null,'「妳打算什麼時候還我？」'],['諾雅','sly','「明天。」'],'他想了一下。',['凜夜',null,'「那先說好，明天下午再還。」'],()=>{hideCG();face('tease')}]}
+  {label:'「過來陪我一下」',lines:[['諾雅','smile','「過來陪我一下」'],['凜夜','look','「怎麼了？」'],['諾雅','shy','「沒怎麼，就是想你過來」'],()=>face('smile'),'他把筆擱下，自己闔上委託簿',['凜夜','smile','「好，妳帶路」']]},
+  {label:'伸手把委託簿闔上',lines:[()=>showCG('book'),'諾雅伸手，把委託簿闔上','他低頭看著她壓在封面上的手',['凜夜',null,'「妳打算什麼時候還我？」'],['諾雅','sly','「明天」'],'他想了一下',['凜夜',null,'「那先說好，明天下午再還」'],()=>{hideCG();face('tease')}]}
 ];
 function act2(){
   setMode('');hint('要怎麼把他叫走？');
@@ -370,7 +370,7 @@ function stairs(){
   else L.push('石階一圈一圈往上，壁燈一盞一盞亮著','他的腳步跟在她身後');
   L.push(['凜夜',way===0?'coat':'normal','「今晚到底要做什麼？」']);
   say(L,()=>{hint('要怎麼回答他？');choose([
-    {label:'「秘密」',tag:has('secret')?'✓':'',go:()=>say([['諾雅','sly','「秘密」'],['凜夜','tease','「妳從傍晚開始，就一直待在廚房」'],['諾雅','surprise','（他怎麼知道？！）'],'他沒再追問，嘴角卻動了一下。'],()=>{got('secret');act3()})},
+    {label:'「秘密」',tag:has('secret')?'✓':'',go:()=>say([['諾雅','sly','「秘密」'],['凜夜','tease','「妳從傍晚開始，就一直待在廚房」'],['諾雅','surprise','（他怎麼知道？！）'],'他沒再追問，嘴角卻動了一下'],()=>{got('secret');act3()})},
     {label:'「……到了你就知道」',tag:has('stairs')?'✓':'',go:()=>say([['諾雅','shy','「……到了你就知道」'],'轉角的石階有點滑，她腳下一歪','他回身一把扶住了她',['凜夜','look','「小心」'],'他順手替她把斗篷拉好，才鬆開手'],()=>{pts.add('stairs');got('stairs');act3()})}])});
 }
 
@@ -397,7 +397,7 @@ function lit(){
 function hand(){
   say([()=>showCG('hand'),['','shy','諾雅等了一會兒，才發現他在桌底下握住了自己的手'],
     ()=>{hideCG();setBg('roof');face('normal');const s=$('#smoke');s.classList.remove('go');void s.offsetWidth;s.classList.add('go')},
-    '蠟燭熄了。',['','shy','她伸手要去拿蛋糕刀，他的手卻沒鬆開'],['凜夜','shy','「等一下。再陪我坐一會兒」']],
+    '蠟燭熄了',['','shy','她伸手要去拿蛋糕刀，他的手卻沒鬆開'],['凜夜','shy','「等一下，再陪我坐一會兒」']],
     ()=>{setMode('chair');hint('點一下凜夜身旁的空椅子');choose([{label:'坐到他身旁',go:sitDown}])});
 }
 function sitDown(){
@@ -406,7 +406,7 @@ function sitDown(){
 function gift(){
   hint('要怎麼把禮物給他？');
   const G=[()=>showCG('gift'),'一片龍鱗，一半像冰，一半燃著火光，用金線細細纏好，底下垂著一小串紫色流蘇',['諾雅','soft','「是我的鱗片...冰的那一半，可以替你壓一壓咒紋」'],['諾雅','shy','「火的那一半……是讓你冷的時候，會想起我」'],
-    ()=>{hideCG();face('stunned');rin(true)},'凜夜盯著掌心看了很久，久到諾雅開始擔心自己是不是做錯了什麼',['凜夜','stunned','「……妳拔了自己的鱗片？」'],['諾雅','proud','「換鱗的時候掉的，不痛」'],'他沒有再說話，只是把護符收進了胸前的衣襟裡，收得很小心。',()=>got('gift')];
+    ()=>{hideCG();face('stunned');rin(true)},'凜夜盯著掌心看了很久，久到諾雅開始擔心自己是不是做錯了什麼',['凜夜','stunned','「……妳拔了自己的鱗片？」'],['諾雅','proud','「換鱗的時候掉的，不痛」'],'他沒有再說話，只是把護符收進了胸前的衣襟裡，收得很小心',()=>got('gift')];
   choose([
     {label:'直接放進他手心',go:()=>say(['她拉過他的手，把一個小小的護符放進他的掌心',...G],cake)},
     {label:'先讓他猜猜看',tag:has('guess')?'✓':'',go:()=>say([['諾雅','sly','「猜猜看是什麼？」'],['凜夜','look','「蛋糕以外的東西？」'],['諾雅','proud','「答對了~手伸出來」'],...G],()=>{got('guess');cake()})}]);
@@ -425,7 +425,7 @@ function normalEnd(){
 }
 function trueEnd(){
   say(['夜風吹過城垛，諾雅輕輕打了個噴嚏','凜夜起身，拿起搭在椅背上的大衣',()=>showCG('true'),'然後披到了她的肩上','他拉著大衣的前襟，沒有放手，低頭看著她',
-    ['凜夜',null,'「那兩件委託，我本來就打算今晚趕完」'],['凜夜',null,'「這樣，明天下午就空出來了」'],['諾雅','surprise','「空出來……要做什麼？」'],['凜夜',null,'「陪妳出門」'],['諾雅','moved','「……好。」'],
+    ['凜夜',null,'「那兩件委託，我本來就打算今晚趕完」'],['凜夜',null,'「這樣，明天下午就空出來了」'],['諾雅','surprise','「空出來……要做什麼？」'],['凜夜',null,'「陪妳出門」'],['諾雅','moved','「……好」'],
     '他這才鬆開大衣的前襟，替她把領口攏好',()=>{hideCG();face('smile')},['凜夜','smile','「茶要涼了」'],
     ['','smile','兩個人把剩下的蛋糕分完，茶也喝到見了底'],['','soft','回去的路上，那件大衣一直披在她的肩上'],
     ['','surprise','走到房門口，她才想起來要還他'],['凜夜','tease','「不急，明天下午再還」'],['諾雅','shy','（……這個人）'],
