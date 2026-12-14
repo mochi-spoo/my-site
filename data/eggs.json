@@ -106,7 +106,13 @@
     "enabled": false
   },
   "night": {
-    "enabled": false
+    "enabled": true,
+    "title": "夜深的堡壘",
+    "hint": "夜深人靜的時候 堡壘的燈光會改變",
+    "start": 22,
+    "end": 4,
+    "speaker": "玄城凜夜",
+    "lines": "嗯....?這個時間來?是要找我委託嗎?\n這個時間點出現的通常只有我這種咒術師還有小偷，你是哪種?\n該死，這個配比沒搞定明天沒辦法準時交委託了...\n好想抱著諾雅睡覺....但是這個咒符還沒畫完...\n"
   },
   "birthday": {
     "enabled": true,
