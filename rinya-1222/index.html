@@ -166,6 +166,8 @@ button{font:inherit;color:inherit}
 const BASE='https://img.obsidianfirelight.com/rinya-1222/';
 const URLS=`
 `;
+/* 換過圖片後把 VER 加 1，玩家就會拿到新圖，不會卡在舊的快取 */
+const VER='2';
 const BG={title:'bg-title',kitchen:'bg-kitchen',study:'bg-study',stairs:'bg-stairs',roof:'bg-roof',roofLit:'bg-roof-lit',town:'bg-town'};
 const RIN={normal:'rin-normal',work:'rin-work',look:'rin-look',smile:'rin-smile',tease:'rin-tease',shy:'rin-shy',eyes:'rin-eyes',coat:'rin-coat',stunned:'rin-stunned',laugh:'rin-laugh'};
 const NOA={smile:'noa-smile',sly:'noa-sly',pout:'noa-pout',shy:'noa-shy',surprise:'noa-surprise',soft:'noa-soft',moved:'noa-moved',proud:'noa-proud'};
@@ -191,7 +193,7 @@ const MOM=[
 const MAP={};
 for(const line of URLS.split(/\n+/)){const u=line.split('|')[0].trim();if(!/^https?:\/\//.test(u))continue;
   const m=(u.split('?')[0].split('/').pop()||'').match(/^(.+?)(?:-\d{8}-\d{6}(?:-\d+)?)?\.(?:webp|png|jpe?g)$/i);if(m)MAP[m[1].toLowerCase()]=u}
-const U=n=>(window.ART_DATA&&window.ART_DATA[n])||MAP[n]||BASE+n+'.webp';
+const U=n=>(window.ART_DATA&&window.ART_DATA[n])||MAP[n]||BASE+n+'.webp?v='+VER;
 const $=s=>document.querySelector(s);
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const css=document.documentElement.style;
