@@ -1523,6 +1523,17 @@ content:
         pattern:
           regex: ^(|https?://\S+|/\S+)$
           message: 請貼上 https:// 開頭的圖片網址（前後不要有空白）
+      - name: giftLink
+        label: 回禮的連結
+        type: string
+        description: 選填。吹熄蠟燭後，回禮下面會出現一個大按鈕。可以填網站裡的位置（例如 /rinya-1222/），也可以填 https:// 開頭的網址
+        pattern:
+          regex: ^(|https?://\S+|/\S+)$
+          message: 請填 / 開頭的網站位置，或 https:// 開頭的網址（前後不要有空白）
+      - name: giftLinkText
+        label: 連結按鈕上的字
+        type: string
+        description: 選填。留空是「打開禮物」
   - name: pet
     label: ⑥ 諾雅的蛋（寵物機）
     type: object
