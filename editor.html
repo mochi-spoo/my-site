@@ -1309,18 +1309,18 @@ const $=s=>document.querySelector(s);
 const CMS_ROOT="https://app.pagescms.org";
 function cmsRepo(){
   let v="";try{v=localStorage.getItem("cms-repo")||"";}catch(e){}
-  const parts=String(v).trim().replace(/^https?:\/\/app\.pagescms\.org/i,"").split(/[/?#]/).filter(Boolean);
+  let parts=String(v).trim().replace(/^https?:\/\/app\.pagescms\.org/i,"").split(/[/?#]/).filter(Boolean);if(/^github$/i.test(parts[0]||""))parts.shift();
   if(parts.length<2||!parts.slice(0,3).every(p=>/^[\w.-]+$/.test(p)))return "";
   return parts.slice(0,2).join("/")+"/"+(parts[2]||"main");
 }
 function cmsSetup(){
-  const v=prompt("後台位置（只存在這台裝置，不會出現在網站上）\n\n打開 Pages CMS 進到網站的後台後，把整個網址複製貼過來就好，例如：\nhttps://app.pagescms.org/帳號/my-site/main",cmsRepo()?CMS_ROOT+"/"+cmsRepo():"");
+  const v=prompt("後台位置（只存在這台裝置，不會出現在網站上）\n\n打開 Pages CMS 進到網站的後台後，把整個網址複製貼過來就好，例如：\nhttps://app.pagescms.org/github/帳號/my-site/main",cmsRepo()?CMS_ROOT+"/github/"+cmsRepo():"");
   if(v===null)return false;
   try{localStorage.setItem("cms-repo",v.trim());}catch(e){}
-  if(v.trim()&&!cmsRepo()){alert("看不懂這個網址。請貼上 Pages CMS 後台的網址，像是 https://app.pagescms.org/帳號/my-site/main");return false;}
+  if(v.trim()&&!cmsRepo()){alert("看不懂這個網址。請貼上 Pages CMS 後台的網址，像是 https://app.pagescms.org/github/帳號/my-site/main");return false;}
   return true;
 }
-let CMS="";const cmsRefresh=()=>{const r=cmsRepo();CMS=r?CMS_ROOT+"/"+r:CMS_ROOT;const a=document.getElementById("cmsLink");if(a)a.href=CMS;};cmsRefresh();
+let CMS="";const cmsRefresh=()=>{const r=cmsRepo();CMS=r?CMS_ROOT+"/github/"+r:CMS_ROOT;const a=document.getElementById("cmsLink");if(a)a.href=CMS;};cmsRefresh();
 const CMS_DIR={chapters:"content/chapters",side:"content/side-stories",notes:"content/notes",characters:"content/characters",tools:"content/tools",glossary:"content/glossary"};
 const CMS_NEW=[["chapters","故事章節"],["side","角色故事"],["notes","文章"],["characters","角色"],["glossary","名詞"],["commissions","委託圖"],["tools","小工具"]];
 /* 有連到網站上某一篇的草稿 → 直接打開後台的那一篇；沒有 → 打開後台首頁 */
