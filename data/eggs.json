@@ -92,7 +92,15 @@
     ]
   },
   "logo": {
-    "enabled": false
+    "enabled": true,
+    "title": "圓滾滾的小龍",
+    "hint": "左上角的龍，真正的姿態好像不是長這樣...",
+    "foundText": "這貌似是玄城凜夜用來測試自己的技術用諾雅的魔力與自己的咒紋搓出來的小傢伙",
+    "clicks": 7,
+    "effect": "小龍飛過",
+    "dragonUrl": "https://img.obsidianfirelight.com/commissions/img-6087-20261214-221817.png",
+    "speaker": "艾蕾諾雅",
+    "lines": "真是的...凜夜又亂用我的形象做式神了\n這個式神挺精緻的，確實跟我有幾分神似\n式神不知道能不能跟我一樣會噴火跟噴冰呢"
   },
   "idle": {
     "enabled": false
