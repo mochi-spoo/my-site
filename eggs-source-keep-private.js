@@ -306,21 +306,17 @@ function eggBlown(x,set){let m={};try{m=JSON.parse(localStorage.getItem("egg-bda
 if(set){m[eggBlownKey(x)]=Date.now();try{localStorage.setItem("egg-bday-blown",JSON.stringify(m));}catch(e){}}return !!m[eggBlownKey(x)];}
 function eggMix(a,b,t){const p=h=>{h=h.replace("#","");if(h.length===3)h=[...h].map(c=>c+c).join("");return [0,2,4].map(i=>parseInt(h.substr(i,2),16));},x=p(a),y=p(b);return "#"+x.map((v,i)=>Math.round(v*t+y[i]*(1-t)).toString(16).padStart(2,"0")).join("");}
 function eggCakeSvg(n,c1,c2){
-n=Math.max(1,Math.min(9,Math.round(+n||3)));const uid="ebg"+Math.random().toString(36).slice(2,7),W=240,H=168,gap=Math.min(26,170/n),x0=W/2-gap*(n-1)/2;let cand="";
+n=Math.max(1,Math.min(9,Math.round(+n||3)));const uid="ebg"+Math.random().toString(36).slice(2,7),W=240,H=168,gap=Math.min(26,170/n),x0=W/2-gap*(n-1)/2;let cand="",flames="";
 for(let i=0;i<n;i++){const x=x0+gap*i,mid=(n-1)/2,h=Math.round(74-Math.abs(i-mid)*(n>1?28/Math.max(1,mid):0)),top=138-h,cw=7.5;
 const drip=i%3===0?`<path d="M${x-cw/2} ${top+3} q1.4 9 2.6 1 q.8 6 2 0" fill="url(#${uid}w)"/>`:i%3===1?`<path d="M${x+cw/2} ${top+3} q-1.2 12 -2.4 2" fill="url(#${uid}w)"/>`:"";
+flames+=`<span class="eb-flm" data-i="${i}" style="left:${(x/W*100).toFixed(2)}%;top:${((top-36)/H*100).toFixed(2)}%"><span class="eb-glow"></span><svg viewBox="0 0 32 48"><path d="M16 9 C21.5 18 21 27 16 31 C11 27 10.5 18 16 9Z" fill="url(#${uid}f)"/><path d="M16 19 C18.2 24 18 28 16 29.5 C14 28 13.8 24 16 19Z" fill="#fffbe9"/><ellipse cx="16" cy="29" rx="1.6" ry="2.2" fill="#7fb4ff" opacity=".85"/></svg></span>`;
 cand+=`<g class="eb-cd" data-i="${i}">
 <rect x="${x-cw/2}" y="${top}" width="${cw}" height="${h}" rx="1.6" fill="url(#${uid}w)"/>
 <rect x="${x-cw/2}" y="${top}" width="${cw}" height="${h}" rx="1.6" fill="url(#${uid}s)"/>
 <ellipse cx="${x}" cy="${top+.6}" rx="${cw/2}" ry="1.5" fill="#fffaf2"/>${drip}
 <path d="M${x} ${top} q-.6 -3 .4 -6" stroke="#2b2226" stroke-width="1.1" fill="none" stroke-linecap="round"/>
-<g class="eb-fl" style="transform-origin:${x}px ${top-5}px">
-<ellipse class="eb-halo" cx="${x}" cy="${top-14}" rx="16" ry="20" fill="url(#${uid}g)"/>
-<path d="M${x} ${top-27} C${x+5.5} ${top-18} ${x+5} ${top-9} ${x} ${top-5} C${x-5} ${top-9} ${x-5.5} ${top-18} ${x} ${top-27}Z" fill="url(#${uid}f)"/>
-<path d="M${x} ${top-17} C${x+2.2} ${top-12} ${x+2} ${top-8} ${x} ${top-6.5} C${x-2} ${top-8} ${x-2.2} ${top-12} ${x} ${top-17}Z" fill="#fffbe9"/>
-<ellipse cx="${x}" cy="${top-7}" rx="1.6" ry="2.2" fill="#7fb4ff" opacity=".85"/></g>
 <path class="eb-smoke" d="M${x} ${top-6} c-5 -8 5 -12 0 -20 c-4 -7 4 -10 1 -18" stroke="#d9d2e6" stroke-width="1.6" fill="none" stroke-linecap="round" pathLength="100"/></g>`;}
-return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs>
+return `<div class="eb-cw"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs>
 <linearGradient id="${uid}w" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fffaf3"/><stop offset="1" stop-color="${eggMix(c1,"#f4ebe2",.3)}"/></linearGradient>
 <linearGradient id="${uid}s" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset=".35" stop-color="#fff" stop-opacity=".25"/><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>
 <linearGradient id="${uid}f" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff7a2e" stop-opacity=".2"/><stop offset=".35" stop-color="#ff9a2e"/><stop offset=".75" stop-color="#ffd166"/><stop offset="1" stop-color="#fff2b3"/></linearGradient>
@@ -332,7 +328,7 @@ return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs>
 ${cand}
 <path d="M${W/2-100} 140 Q${W/2} 152 ${W/2+100} 140" stroke="url(#${uid}p)" stroke-width="1.4" fill="none"/>
 <ellipse cx="${W/2}" cy="141" rx="92" ry="3.2" fill="url(#${uid}p)" opacity=".55"/>
-<circle cx="${W/2}" cy="147" r="1.8" fill="${c2}"/></svg>`;
+<circle cx="${W/2}" cy="147" r="1.8" fill="${c2}"/></svg>${flames}</div>`;
 }
 function eggBdCorner(){return `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M2 40 V8 Q2 2 8 2 H40" fill="none" stroke="currentColor" stroke-width="1"/><path d="M8 30 V12 Q8 8 12 8 H30" fill="none" stroke="currentColor" stroke-width=".7" opacity=".6"/><path d="M14 14 q8 2 10 10 q-8 -2 -10 -10Z" fill="currentColor" opacity=".7"/><circle cx="40" cy="2" r="1.6" fill="currentColor"/><circle cx="2" cy="40" r="1.6" fill="currentColor"/></svg>`;}
 function eggBdSeal(c1,c2){const id="ebs"+Math.random().toString(36).slice(2,7);let p="";for(let i=0;i<24;i++){const a=i/24*Math.PI*2,r=i%2?27:29.5;p+=(i?"L":"M")+(32+Math.cos(a)*r).toFixed(1)+" "+(32+Math.sin(a)*r).toFixed(1);}
@@ -371,11 +367,11 @@ ${hasGift?`<div class="eb-gift"${done?"":" hidden"}><div class="eb-seal">${eggBd
 ${gImg?`<div class="art full" data-zoom="${esc(gImg)}" style="cursor:zoom-in">${pic(gImg,"bday",x.character)}</div>`:""}
 ${String(x.gift||"").trim()?`<div class="notebody rich">${blocks(x.gift).join("")}</div>`:""}
 ${gLink?`<a class="eb-go" href="${esc(gLink)}"${/^https?:/i.test(gLink)&&!gLink.startsWith(location.origin)?' target="_blank" rel="noopener"':""}><span class="eb-go-t">${esc(String(x.giftLinkText||"").trim()||"打開禮物")}</span><span class="eb-go-a" aria-hidden="true">→</span></a>`:""}</div></div>`:""}`;
-if(done)d.querySelectorAll(".eb-cd").forEach(c=>c.classList.add("out"));
+if(done)d.querySelectorAll(".eb-cd,.eb-flm").forEach(c=>c.classList.add("out"));
 const cake=d.querySelector(".eb-cake"),tip=d.querySelector(".eb-tip");
 cake.onclick=()=>{
 const lit=[...d.querySelectorAll(".eb-cd:not(.out)")];if(!lit.length){cake.classList.remove("wiggle");void cake.offsetWidth;cake.classList.add("wiggle");return;}
-lit[0].classList.add("out");const left=lit.length-1;
+lit[0].classList.add("out");const fl=d.querySelector(`.eb-flm[data-i="${lit[0].dataset.i}"]`);if(fl)fl.classList.add("out");const left=lit.length-1;
 if(left){tip.textContent=["再吹一口","還差一點點","再一下就好"][left%3]+`　·　還有 ${left} 根`;return;}
 eggBlown(x,true);d.classList.add("blown");tip.textContent="願望已經許好了";
 const r=cake.getBoundingClientRect();setTimeout(()=>{eggBurst(r.left+r.width/2,r.top+r.height*.25,[c1,c2,"#fff","#ffe6a8"]);
