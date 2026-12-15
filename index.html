@@ -1191,7 +1191,9 @@ footer{background:linear-gradient(90deg,transparent,rgba(242,165,74,.35),transpa
 .ri-mid i{width:24px;border-top:1.5px solid var(--c)}
 .rel-info .ri-pair+.ri-note{text-align:center}
 @media (max-width:640px){
-  .rel-stage{height:auto;aspect-ratio:2/3;min-height:0}
+  .rel-scroll{overflow-x:auto;overflow-y:hidden;margin:0 -16px;padding:0 16px 4px;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain}
+  .rel-scroll::-webkit-scrollbar{display:none}
+  .rel:not(.solo) .rel-stage{width:680px;height:540px;min-height:0}
   .rel-n.k-char .rel-av{width:58px;height:58px}
   .rel-n.k-char .rel-av b{font-size:22px}
   .rel-n.k-extra .rel-av{width:38px;height:38px;border-radius:9px}
@@ -1201,6 +1203,8 @@ footer{background:linear-gradient(90deg,transparent,rgba(242,165,74,.35),transpa
   .rel-info{padding:14px}
 }
 .rel.solo .rel-stage{height:min(420px,46vw);min-height:320px}
+.rel-swipe{display:none}
+@media (max-width:640px){.rel-swipe{display:block;text-align:center;font-size:12.5px;letter-spacing:.1em;color:var(--muted);margin-top:8px}}
 @media (max-width:640px){.rel.solo .rel-stage{height:auto;aspect-ratio:1/1;min-height:0}}
 @media (prefers-reduced-motion:reduce){.rel-info.show{animation:none}}
 </style>
@@ -1935,30 +1939,37 @@ function relData(){
   const used=new Set(links.flatMap(l=>[l.a,l.b]));
   return {title:R.title||"人物關係圖",intro:R.intro||"",nodes:nodes.filter(n=>used.has(n.id)),links};
 }
-/* 固定亂數，讓每次排出來的位置都一樣 */
-function relLayout(nodes,links,W0,H0){
-  /* 直式畫面先用橫的排，再轉成直的，長長的一串關係才不會擠在中間 */
-  const tall=H0>W0,W=tall?H0:W0,H=tall?W0:H0;
-  let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
-  const P={},deg={};links.forEach(l=>{deg[l.a]=(deg[l.a]||0)+1;deg[l.b]=(deg[l.b]||0)+1;});
-  const chars=nodes.filter(n=>n.kind==="char");
-  nodes.forEach((n,i)=>{const a=i/nodes.length*Math.PI*2,r=n.kind==="char"?.18:.38;P[n.id]={x:W/2+Math.cos(a)*W*r+rnd()*8,y:H/2+Math.sin(a)*H*r+rnd()*8,vx:0,vy:0};});
-  const ideal=Math.min(W,H)*(nodes.length>8?.3:.34)*Math.max(1,Math.sqrt(nodes.length/7));
-  for(let it=0;it<500;it++){
-    const k=1-it/500;
-    for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){
-      const A=P[nodes[i].id],B=P[nodes[j].id];let dx=A.x-B.x,dy=A.y-B.y,d2=dx*dx+dy*dy||.01,d=Math.sqrt(d2);
-      const f=Math.min(60,(ideal*ideal)/d2*8);dx/=d;dy/=d;A.vx+=dx*f;A.vy+=dy*f;B.vx-=dx*f;B.vy-=dy*f;}
-    links.forEach(l=>{const A=P[l.a],B=P[l.b];let dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy)||.01;
-      const both=nodes.find(n=>n.id===l.a).kind==="char"&&nodes.find(n=>n.id===l.b).kind==="char";
-      const f=(d-ideal*(both?.95:.75))*.06;dx/=d;dy/=d;A.vx+=dx*f;A.vy+=dy*f;B.vx-=dx*f;B.vy-=dy*f;});
-    nodes.forEach(n=>{const p=P[n.id],g=n.kind==="char"?.012:.004;p.vx+=(W/2-p.x)*g;p.vy+=(H/2-p.y)*g;
-      p.x+=Math.max(-20,Math.min(20,p.vx))*k;p.y+=Math.max(-20,Math.min(20,p.vy))*k;p.vx*=.5;p.vy*=.5;});
-  }
-  /* 縮放到畫框內 */
-  const xs=nodes.map(n=>P[n.id].x),ys=nodes.map(n=>P[n.id].y),mx=Math.min(...xs),Mx=Math.max(...xs),my=Math.min(...ys),My=Math.max(...ys);
-  const padX=W*.13,padY=H*.13,sx=(W-padX*2)/Math.max(1,Mx-mx),sy=(H-padY*2)/Math.max(1,My-my);
-  nodes.forEach(n=>{const p=P[n.id];p.x=padX+(p.x-mx)*sx;p.y=padY+(p.y-my)*sy;if(tall){const t=p.x;p.x=p.y;p.y=t;}});
+/* 排版：關係最多的角色放中間，其他角色圍一圈，組織和地點放在外圈、靠近和它有關的角色 */
+function relLayout(nodes,links,W,H,center){
+  const P={},deg={},adj={};nodes.forEach(n=>{deg[n.id]=0;adj[n.id]=new Set();});
+  links.forEach(l=>{deg[l.a]++;deg[l.b]++;adj[l.a].add(l.b);adj[l.b].add(l.a);});
+  const chars=nodes.filter(n=>n.kind==="char"),extras=nodes.filter(n=>n.kind!=="char");
+  const hubN=(center&&nodes.find(n=>n.id===center))||chars.slice().sort((x,y)=>deg[y.id]-deg[x.id])[0]||nodes[0];
+  const hub=hubN.id,cx=W/2,cy=H/2,rx=W/2-Math.max(56,W*.11),ry=H/2-Math.max(52,H*.09);
+  const ang={};const TAU=Math.PI*2;
+  const inner=chars.filter(n=>n.id!==hub);
+  const base=W>=H?0:-Math.PI/2;
+  inner.forEach((n,i)=>{ang[n.id]=base+i/Math.max(1,inner.length)*TAU+(inner.length>2?-Math.PI/2-base:0);});
+  const outer=(hubN.kind==="char"?extras:nodes.filter(n=>n.id!==hub));
+  /* 外圈：先算想要的角度（和它有關的角色的方向），再平均分開 */
+  const want=outer.map(n=>{const ns=[...adj[n.id]].filter(id=>ang[id]!==undefined);
+    if(!ns.length)return {n,a:null};let sx=0,sy=0;ns.forEach(id=>{sx+=Math.cos(ang[id]);sy+=Math.sin(ang[id]);});return {n,a:Math.atan2(sy,sx),g:ns.slice().sort().join("|")};});
+  /* 同一個角色旁邊的幾個，像扇子一樣展開，不要和中間連成一直線 */
+  const grp={};want.forEach(w=>{if(w.a!==null)(grp[w.g]=grp[w.g]||[]).push(w);});
+  Object.values(grp).forEach(g=>{const k=g.length,sp=.62;g.forEach((w,j)=>{w.a+=k===1?.5:(j-(k-1)/2)*sp;});});
+  const fixed=want.filter(w=>w.a!==null).sort((p,q)=>p.a-q.a),free=want.filter(w=>w.a===null);
+  /* 只跟中間的人有關的，放進最大的空隙 */
+  const taken=fixed.map(w=>w.a).concat(inner.map(n=>ang[n.id]));
+  free.forEach(w=>{const t=taken.slice().sort((p,q)=>p-q);if(!t.length){w.a=-Math.PI/2+free.indexOf(w)/free.length*TAU;taken.push(w.a);return;}
+    let best=0,ba=0;for(let i=0;i<t.length;i++){const s=t[i],e=i+1<t.length?t[i+1]:t[0]+TAU,g=e-s;if(g>best){best=g;ba=s+g/2;}}
+    w.a=Math.atan2(Math.sin(ba),Math.cos(ba));taken.push(w.a);});
+  const all=fixed.concat(free).sort((p,q)=>p.a-q.a),m=all.length,gap=m?Math.min(TAU/m*.92,Math.PI/2.2):0;
+  for(let it=0;it<200;it++){let mv=false;for(let i=0;i<m;i++){const A=all[i],B=all[(i+1)%m];let d=B.a-A.a;if(i===m-1)d+=TAU;
+    if(m>1&&d<gap){const s=(gap-d)/2;A.a-=s;B.a+=s;mv=true;}}if(!mv)break;}
+  P[hub]={x:cx,y:cy};
+  const k1=inner.length&&outer.length?.6:.78;
+  inner.forEach(n=>{P[n.id]={x:cx+Math.cos(ang[n.id])*rx*k1,y:cy+Math.sin(ang[n.id])*ry*k1};});
+  all.forEach(w=>{P[w.n.id]={x:cx+Math.cos(w.a)*rx,y:cy+Math.sin(w.a)*ry};});
   return P;
 }
 function relGraph(box,focus){
@@ -1971,7 +1982,8 @@ function relGraph(box,focus){
   const nodes=focus?D.nodes.filter(n=>keep.has(n.id)):D.nodes,links=mine;
   const types=[...new Set(links.map(l=>l.type))];
   box.innerHTML=`<div class="rel${focus?" solo":""}">${!focus&&D.intro?`<p class="rel-intro">${inline(D.intro)}</p>`:""}
-    <div class="rel-stage"><svg class="rel-lines" aria-hidden="true"></svg><div class="rel-tags"></div><div class="rel-nodes"></div></div>
+    <div class="rel-scroll"><div class="rel-stage"><svg class="rel-lines" aria-hidden="true"></svg><div class="rel-tags"></div><div class="rel-nodes"></div></div></div>
+    ${focus?"":`<div class="rel-swipe" aria-hidden="true">← 左右滑動，看完整的關係圖 →</div>`}
     <div class="rel-legend">${types.map(t=>`<span class="${REL_TYPES[t].cls}"><i></i>${esc(t)}</span>`).join("")}</div>
     <div class="rel-info" aria-live="polite"></div></div>`;
   const stage=box.querySelector(".rel-stage"),svg=box.querySelector(".rel-lines"),wrap=box.querySelector(".rel-nodes"),tags=box.querySelector(".rel-tags"),info=box.querySelector(".rel-info");
@@ -1982,12 +1994,16 @@ function relGraph(box,focus){
   wrap.innerHTML=nodes.map(nodeHtml).join("");
   function draw(){
     const W=stage.clientWidth,H=stage.clientHeight;if(!W||!H)return;box.querySelector(".rel").classList.toggle("compact",W<560);
-    const P=relLayout(nodes,links,W,H);
+    const P=relLayout(nodes,links,W,H,focus);
     svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
     /* 同一對之間有兩條關係時，往兩邊彎 */
     const pair={},T=[];
     svg.innerHTML=links.map((l,i)=>{const A=P[l.a],B=P[l.b],key=[l.a,l.b].sort().join("|"),k=(pair[key]=(pair[key]||0)+1);
-      const mx=(A.x+B.x)/2,my=(A.y+B.y)/2,dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy)||1,bend=(k===1?.12:-.22)*d,cx=mx-dy/d*bend,cy=my+dx/d*bend;
+      const mx=(A.x+B.x)/2,my=(A.y+B.y)/2,dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy)||1;let bend=(k===1?.12:-.22)*d;
+      /* 線如果會穿過別人的頭像，就彎得大一點繞過去 */
+      for(const o of nodes){if(o.id===l.a||o.id===l.b)continue;const q=P[o.id],t=((q.x-A.x)*dx+(q.y-A.y)*dy)/(d*d);if(t<.08||t>.92)continue;
+        const side=((q.x-A.x)*dy-(q.y-A.y)*dx)/d;if(Math.abs(side)<46){bend=(side>0?1:-1)*Math.max(.3*d,Math.abs(bend));break;}}
+      const cx=mx-dy/d*bend,cy=my+dx/d*bend;
       const lx=(mx+cx)/2,ly=(my+cy)/2;if(l.label)T.push(`<button type="button" class="rel-tag ${REL_TYPES[l.type].cls}" data-i="${i}" style="left:${lx}px;top:${ly}px">${esc(l.label)}</button>`);
       return `<g class="rel-l ${REL_TYPES[l.type].cls}" data-i="${i}" data-a="${esc(l.a)}" data-b="${esc(l.b)}">
         <path class="hit" d="M${A.x} ${A.y} Q${cx} ${cy} ${B.x} ${B.y}"/>
@@ -2008,6 +2024,8 @@ function relGraph(box,focus){
     wrap.querySelectorAll(".rel-n").forEach(b=>{const p=P[b.dataset.id];b.style.left=p.x+"px";b.style.top=p.y+"px";});
     svg.querySelectorAll(".rel-l").forEach(g=>g.onclick=()=>showLink(+g.dataset.i));
     paint();
+    /* 手機上可以左右滑：第一次畫好時，先捲到正中間 */
+    const sc=box.querySelector(".rel-scroll");if(sc&&!sc.dataset.c&&sc.scrollWidth>sc.clientWidth+4){sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)/2;sc.dataset.c="1";}
   }
   function paint(){
     box.querySelector(".rel").classList.toggle("focused",!!cur);
