@@ -1157,6 +1157,9 @@ footer{background:linear-gradient(90deg,transparent,rgba(242,165,74,.35),transpa
 .rel-n.k-extra .rel-nm{font-size:12.5px;font-weight:500;color:#cbbfb2}
 .rel-n:hover .rel-av,.rel-n.on .rel-av{transform:scale(1.07)}
 .rel-n.k-extra:hover .rel-av,.rel-n.k-extra.on .rel-av{transform:rotate(45deg) scale(1.08)}
+/* 其他人物有放圖片：圓形小頭像（比主要角色小一圈、外框淡一點） */
+.rel-n.k-extra.k-pic .rel-av{width:56px;height:56px;border-radius:50%;transform:none;background:#1a1518;box-shadow:0 0 0 2px #0f0c10,0 0 0 3px rgba(242,165,74,.4),0 0 12px rgba(0,0,0,.6)}
+.rel-n.k-extra.k-pic:hover .rel-av,.rel-n.k-extra.k-pic.on .rel-av{transform:scale(1.08)}
 .rel-n.on .rel-av,.rel-n.me .rel-av{box-shadow:0 0 0 2px #0f0c10,0 0 0 3px var(--accent),0 0 0 7px rgba(242,165,74,.18),0 0 30px rgba(229,84,43,.6)}
 .rel-n.on .rel-nm{color:var(--accent)}
 .rel-n.dim{opacity:.25;filter:grayscale(.6)}
@@ -1197,6 +1200,7 @@ footer{background:linear-gradient(90deg,transparent,rgba(242,165,74,.35),transpa
   .rel-n.k-char .rel-av{width:58px;height:58px}
   .rel-n.k-char .rel-av b{font-size:22px}
   .rel-n.k-extra .rel-av{width:38px;height:38px;border-radius:9px}
+  .rel-n.k-extra.k-pic .rel-av{width:44px;height:44px;border-radius:50%}
   .rel-n.k-extra .rel-av b{font-size:16px}
   .rel-nm{font-size:12.5px;padding:1px 8px}.rel-n.k-extra .rel-nm{font-size:11.5px}
   .rel-tag{font-size:11.5px;padding:4px 7px}
@@ -1933,7 +1937,7 @@ function relData(){
   const nodes=CHARS.map(h=>({id:h.name,name:h.name,sub:h.role||"",kind:"char",img:imgOf(h,"avatar"),href:"#char-"+enc(h.name)}));
   (R.extras||[]).forEach(x=>{const n=String(x.name||"").trim();if(!n||names.has(n)||nodes.some(y=>y.id===n))return;
     const t=String(x.term||"").trim(),g=t&&GLOSS.find(z=>termKey(z)===t);
-    nodes.push({id:n,name:n,sub:x.kind||"",kind:"extra",icon:String(x.icon||"").trim()||"✦",note:x.note||"",href:g?"#term-"+enc(termKey(g)):""});});
+    nodes.push({id:n,name:n,sub:x.kind||"",kind:"extra",img:imgOf(x,"image"),icon:String(x.icon||"").trim()||"✦",note:x.note||"",href:g?"#term-"+enc(termKey(g)):""});});
   const ids=new Set(nodes.map(n=>n.id));
   const links=(R.links||[]).map(l=>({a:String(l.from||"").trim(),b:String(l.to||"").trim(),type:REL_TYPES[l.type]?l.type:"其他",label:String(l.label||"").trim(),note:l.note||""})).filter(l=>l.a&&l.b&&l.a!==l.b&&ids.has(l.a)&&ids.has(l.b));
   const used=new Set(links.flatMap(l=>[l.a,l.b]));
@@ -1988,8 +1992,8 @@ function relGraph(box,focus){
     <div class="rel-info" aria-live="polite"></div></div>`;
   const stage=box.querySelector(".rel-stage"),svg=box.querySelector(".rel-lines"),wrap=box.querySelector(".rel-nodes"),tags=box.querySelector(".rel-tags"),info=box.querySelector(".rel-info");
   let cur=focus||"";
-  const nodeHtml=n=>`<button type="button" class="rel-n k-${n.kind}${n.id===focus?" me":""}" data-id="${esc(n.id)}" aria-label="${esc(n.name)}">
-    <span class="rel-av">${n.kind==="char"?(n.img?`<img src="${esc(n.img)}" alt="" loading="lazy">`:`<b>${esc(n.name.slice(0,1))}</b>`):`<b>${esc(n.icon)}</b>`}</span>
+  const nodeHtml=n=>`<button type="button" class="rel-n k-${n.kind}${n.kind==="extra"&&n.img?" k-pic":""}${n.id===focus?" me":""}" data-id="${esc(n.id)}" aria-label="${esc(n.name)}">
+    <span class="rel-av">${n.img?`<img src="${esc(n.img)}" alt="" loading="lazy">`:`<b>${esc(n.kind==="char"?n.name.slice(0,1):n.icon)}</b>`}</span>
     <span class="rel-nm">${esc(n.name)}</span></button>`;
   wrap.innerHTML=nodes.map(nodeHtml).join("");
   function draw(){
@@ -2036,7 +2040,7 @@ function relGraph(box,focus){
   function showNode(id){
     const n=nodes.find(x=>x.id===id);if(!n)return;cur=id;paint();
     const mineL=links.filter(l=>l.a===id||l.b===id);
-    info.innerHTML=`<div class="ri-head"><span class="rel-av sm">${n.kind==="char"&&n.img?`<img src="${esc(n.img)}" alt="">`:`<b>${esc(n.kind==="char"?n.name.slice(0,1):n.icon)}</b>`}</span>
+    info.innerHTML=`<div class="ri-head"><span class="rel-av sm">${n.img?`<img src="${esc(n.img)}" alt="">`:`<b>${esc(n.kind==="char"?n.name.slice(0,1):n.icon)}</b>`}</span>
       <div><b class="ri-name">${esc(n.name)}</b>${n.sub?`<small>${esc(n.sub)}</small>`:""}</div>
       ${n.href&&n.id!==focus?`<a class="ri-go" href="${n.href}">${n.kind==="char"?"角色介紹":"百科"} →</a>`:""}</div>
       ${n.note?`<p class="ri-note">${inline(n.note)}</p>`:""}
