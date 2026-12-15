@@ -1824,6 +1824,13 @@ content:
           label: 圖示
           type: string
           description: 一個表情符號，例如 🏯 🧪 🦊。留空會顯示 ✦
+        - name: imageUrl
+          label: 圖片網址
+          type: string
+          description: 選填。到上傳頁傳好圖片後，按「複製網址」貼到這裡。有填圖片就會顯示成圓形小頭像，不用上面的表情符號
+          pattern:
+            regex: ^(|https?://\S+|/\S+)$
+            message: 請貼上 https:// 開頭的圖片網址（前後不要有空白）
         - name: term
           label: 對應的百科名詞
           type: string
