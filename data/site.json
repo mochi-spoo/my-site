@@ -56,7 +56,8 @@
       {
         "name": "玄城家長老們",
         "kind": "本家的掌權者",
-        "icon": "📜",
+        "icon": "",
+        "imageUrl": "https://raw.githubusercontent.com/rinnoyaya/images/refs/heads/main/The%20Council%20of%20Elders.png",
         "term": "玄城家",
         "note": "守著血統與規矩的長老們。本家的權謀與壓迫，大多和他們脫不了關係。"
       },
