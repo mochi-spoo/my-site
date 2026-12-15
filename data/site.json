@@ -41,5 +41,18 @@
     "cooldownSeconds": 5,
     "successLine": "好害羞喔...身體被人家偷看什麼的...."
   },
-  "newDays": 3
+  "newDays": 3,
+  "relations": {
+    "intro": "玄城家目前的人物關係圖組成",
+    "extras": [],
+    "links": [
+      {
+        "from": "玄城凜夜",
+        "to": "艾蕾諾雅",
+        "type": "伴侶",
+        "label": "夫妻",
+        "note": "測試"
+      }
+    ]
+  }
 }
