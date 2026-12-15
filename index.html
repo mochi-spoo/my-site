@@ -1118,6 +1118,91 @@ footer{background:linear-gradient(90deg,transparent,rgba(242,165,74,.35),transpa
 .more-btn:hover{background:rgba(242,165,74,.12);color:#ffd9a6}
 .more-btn i{font-style:normal}
 #charComm:not(.clipped)+.more-wrap{margin-top:14px}
+/* ---------- 人物關係圖 ---------- */
+.rel{position:relative;margin:4px 0 34px}
+.rel-intro{color:var(--muted);line-height:1.9;margin:0 0 14px}
+.rel-stage{position:relative;height:min(560px,62vw);min-height:420px;border-radius:14px;overflow:hidden;isolation:isolate;
+  border:1px solid rgba(242,165,74,.22);
+  background:radial-gradient(60% 55% at 50% 50%,rgba(242,165,74,.08),transparent 70%),radial-gradient(90% 70% at 50% 120%,rgba(229,84,43,.12),transparent 60%),linear-gradient(180deg,#120f13,#0c0a0d);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 18px 40px -24px rgba(0,0,0,.9)}
+.rel-stage::before{content:"";position:absolute;inset:10px;border:1px solid rgba(242,165,74,.12);border-radius:8px;pointer-events:none}
+.rel-stage::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:radial-gradient(circle,rgba(255,220,180,.5) .6px,transparent 1px);background-size:26px 26px;-webkit-mask:radial-gradient(70% 70% at 50% 50%,#000,transparent);mask:radial-gradient(70% 70% at 50% 50%,#000,transparent)}
+.rel-lines{position:absolute;inset:0;width:100%;height:100%;z-index:1;overflow:visible;pointer-events:none}
+.rel-l{--c:#c9bfb3;cursor:pointer}
+.rel-l .ln{fill:none;stroke:var(--c);stroke-width:1.6;opacity:.6;transition:opacity .3s,stroke-width .3s}
+.rel-l .hit{fill:none;stroke:transparent;stroke-width:16;pointer-events:stroke}
+.rel-l.hl .ln{opacity:1;stroke-width:2.4;filter:drop-shadow(0 0 4px var(--c))}
+.rel-l.dim .ln{opacity:.1}
+.rel-l.t-foe .ln{stroke-dasharray:7 5}
+.rel-l.t-in .ln{stroke-dasharray:2 5;stroke-linecap:round}
+.rel-l.t-past .ln{stroke-dasharray:1 4;stroke-linecap:round;stroke-width:2}
+.t-love{--c:#ff8fb1}.t-fam{--c:#f2a54a}.t-ally{--c:#7fd39a}.t-foe{--c:#ff5a3c}.t-in{--c:#9fb0d0}.t-past{--c:#b896ff}.t-etc{--c:#c9bfb3}
+.rel-tags,.rel-nodes{display:contents}
+.rel-tag{position:absolute;z-index:2;transform:translate(-50%,-50%);white-space:nowrap;font:inherit;font-size:12.5px;letter-spacing:.06em;line-height:1;padding:5px 9px;border-radius:999px;cursor:pointer;
+  color:var(--c);background:rgba(14,11,14,.92);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);transition:opacity .3s,transform .2s}
+.rel-tag:hover{transform:translate(-50%,-50%) scale(1.06)}
+.rel-tag.dim{opacity:.12;pointer-events:none}
+.rel.compact .rel-tag{opacity:0;pointer-events:none}
+.rel.compact.focused .rel-tag:not(.dim){opacity:1;pointer-events:auto}
+.rel-n{position:absolute;z-index:3;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:7px;padding:0;border:0;background:none;cursor:pointer;color:var(--ink);font:inherit;transition:opacity .3s,filter .3s}
+.rel-av{display:grid;place-items:center;border-radius:50%;overflow:hidden;background:#1a1518;transition:box-shadow .3s,transform .3s}
+.rel-av img{width:100%;height:100%;object-fit:cover;display:block}
+.rel-av b{font-family:var(--f-display);color:var(--accent)}
+.rel-n.k-char .rel-av{width:78px;height:78px;box-shadow:0 0 0 2px #0f0c10,0 0 0 3px rgba(242,165,74,.75),0 0 18px rgba(229,84,43,.35)}
+.rel-n.k-char .rel-av b{font-size:28px}
+.rel-n.k-extra .rel-av{width:50px;height:50px;border-radius:12px;transform:rotate(45deg);box-shadow:0 0 0 1px rgba(242,165,74,.45),0 0 12px rgba(0,0,0,.6);background:linear-gradient(135deg,#221b20,#141014)}
+.rel-n.k-extra .rel-av b{transform:rotate(-45deg);font-size:20px}
+.rel-nm{font-size:14px;font-weight:600;letter-spacing:.06em;padding:2px 10px;border-radius:999px;background:rgba(12,10,13,.8);text-shadow:0 1px 2px #000;white-space:nowrap}
+.rel-n.k-extra .rel-nm{font-size:12.5px;font-weight:500;color:#cbbfb2}
+.rel-n:hover .rel-av,.rel-n.on .rel-av{transform:scale(1.07)}
+.rel-n.k-extra:hover .rel-av,.rel-n.k-extra.on .rel-av{transform:rotate(45deg) scale(1.08)}
+.rel-n.on .rel-av,.rel-n.me .rel-av{box-shadow:0 0 0 2px #0f0c10,0 0 0 3px var(--accent),0 0 0 7px rgba(242,165,74,.18),0 0 30px rgba(229,84,43,.6)}
+.rel-n.on .rel-nm{color:var(--accent)}
+.rel-n.dim{opacity:.25;filter:grayscale(.6)}
+.rel-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:12px 2px 0;font-size:13px;color:var(--muted)}
+.rel-legend span{display:inline-flex;align-items:center;gap:7px}
+.rel-legend i{width:22px;height:0;border-top:2px solid var(--c)}
+.rel-legend .t-foe i{border-top-style:dashed}.rel-legend .t-in i,.rel-legend .t-past i{border-top-style:dotted}
+.rel-info{margin-top:14px;padding:16px 18px;border-radius:12px;border:1px solid rgba(255,255,255,.07);background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.01));min-height:56px}
+.rel-info.show{border-color:rgba(242,165,74,.3);animation:relIn .35s ease}
+@keyframes relIn{from{opacity:0;transform:translateY(6px)}}
+.ri-hint{margin:0;color:var(--muted);font-size:14px;text-align:center;letter-spacing:.04em}
+.ri-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.rel-av.sm{width:46px;height:46px;flex:none;box-shadow:0 0 0 1px rgba(242,165,74,.6)}
+.rel-av.sm b{font-size:18px}
+.ri-head>div{flex:1;min-width:0}
+.ri-name{display:block;font-size:18px;letter-spacing:.06em}
+.ri-head small{color:var(--lamp);font-size:13px}
+.ri-go{flex:none;font-size:14px;color:var(--accent);text-decoration:none;padding:6px 12px;border:1px solid rgba(242,165,74,.4);border-radius:999px}
+.ri-note{margin:6px 0 4px;color:#d9cfc3;line-height:1.9;font-size:15px}
+.ri-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.ri-list li{border-left:2px solid var(--c);padding:2px 0 2px 12px}
+.ri-list button{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;border:0;background:none;padding:0;color:var(--ink);font:inherit;cursor:pointer;text-align:left}
+.ri-list button i{display:none}
+.ri-list b{font-size:15.5px}
+.ri-list button span{font-size:13px;color:var(--c);letter-spacing:.06em}
+.ri-list button:hover b{color:var(--accent)}
+.ri-list p{margin:4px 0 0;color:var(--muted);font-size:14.5px;line-height:1.85}
+.ri-pair{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.ri-pair button{border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:var(--ink);font:inherit;font-weight:600;padding:6px 14px;border-radius:999px;cursor:pointer}
+.ri-pair button:hover{border-color:var(--accent);color:var(--accent)}
+.ri-mid{display:inline-flex;align-items:center;gap:8px;color:var(--c);font-size:14px;letter-spacing:.08em}
+.ri-mid i{width:24px;border-top:1.5px solid var(--c)}
+.rel-info .ri-pair+.ri-note{text-align:center}
+@media (max-width:640px){
+  .rel-stage{height:auto;aspect-ratio:3/4;min-height:0}
+  .rel-n.k-char .rel-av{width:58px;height:58px}
+  .rel-n.k-char .rel-av b{font-size:22px}
+  .rel-n.k-extra .rel-av{width:38px;height:38px;border-radius:9px}
+  .rel-n.k-extra .rel-av b{font-size:16px}
+  .rel-nm{font-size:12.5px;padding:1px 8px}.rel-n.k-extra .rel-nm{font-size:11.5px}
+  .rel-tag{font-size:11.5px;padding:4px 7px}
+  .rel-info{padding:14px}
+}
+.rel.solo .rel-stage{height:min(420px,46vw);min-height:320px}
+@media (max-width:640px){.rel.solo .rel-stage{height:auto;aspect-ratio:1/1;min-height:0}}
+@media (prefers-reduced-motion:reduce){.rel-info.show{animation:none}}
 </style>
 <script>addEventListener("DOMContentLoaded",()=>{if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;const b=document.createElement("div");b.className="embers";b.setAttribute("aria-hidden","true");
 for(let i=0;i<22;i++){const e=document.createElement("i");e.style.left=(Math.random()*100)+"%";e.style.setProperty("--dx",(Math.random()*120-60)+"px");e.style.animationDuration=(10+Math.random()*12)+"s";e.style.animationDelay=(-Math.random()*20)+"s";b.append(e);}document.body.prepend(b);});</script>
@@ -1189,6 +1274,7 @@ for(let i=0;i<22;i++){const e=document.createElement("i");e.style.left=(Math.ran
     <div class="eyebrow">角色</div>
     <h1 style="font-size:32px;margin:4px 0 22px">登場人物</h1>
     <div class="chars" id="chars"></div>
+    <div id="relWrap" hidden><div class="sec"><h2>人物關係圖</h2></div><div id="relMap"></div></div>
   </section>
 
   <section class="view" id="v-char">
@@ -1836,12 +1922,123 @@ function renderSide(){
 }
 
 /* ---------- 角色 ---------- */
+/* ---------- 人物關係圖（資料在後台「人物關係圖」） ---------- */
+const REL_TYPES={"伴侶":{c:"#ff8fb1",cls:"t-love"},"家人":{c:"#f2a54a",cls:"t-fam"},"同伴":{c:"#7fd39a",cls:"t-ally"},"對立":{c:"#ff5a3c",cls:"t-foe"},"所屬":{c:"#9fb0d0",cls:"t-in"},"過去":{c:"#b896ff",cls:"t-past"},"其他":{c:"#c9bfb3",cls:"t-etc"}};
+function relData(){
+  const R=SITE.relations||{},names=new Set(CHARS.map(h=>h.name));
+  const nodes=CHARS.map(h=>({id:h.name,name:h.name,sub:h.role||"",kind:"char",img:imgOf(h,"avatar"),href:"#char-"+enc(h.name)}));
+  (R.extras||[]).forEach(x=>{const n=String(x.name||"").trim();if(!n||names.has(n)||nodes.some(y=>y.id===n))return;
+    const t=String(x.term||"").trim(),g=t&&GLOSS.find(z=>termKey(z)===t);
+    nodes.push({id:n,name:n,sub:x.kind||"",kind:"extra",icon:String(x.icon||"").trim()||"✦",note:x.note||"",href:g?"#term-"+enc(termKey(g)):""});});
+  const ids=new Set(nodes.map(n=>n.id));
+  const links=(R.links||[]).map(l=>({a:String(l.from||"").trim(),b:String(l.to||"").trim(),type:REL_TYPES[l.type]?l.type:"其他",label:String(l.label||"").trim(),note:l.note||""})).filter(l=>l.a&&l.b&&l.a!==l.b&&ids.has(l.a)&&ids.has(l.b));
+  const used=new Set(links.flatMap(l=>[l.a,l.b]));
+  return {title:R.title||"人物關係圖",intro:R.intro||"",nodes:nodes.filter(n=>used.has(n.id)),links};
+}
+/* 固定亂數，讓每次排出來的位置都一樣 */
+function relLayout(nodes,links,W0,H0){
+  /* 直式畫面先用橫的排，再轉成直的，長長的一串關係才不會擠在中間 */
+  const tall=H0>W0,W=tall?H0:W0,H=tall?W0:H0;
+  let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  const P={},deg={};links.forEach(l=>{deg[l.a]=(deg[l.a]||0)+1;deg[l.b]=(deg[l.b]||0)+1;});
+  const chars=nodes.filter(n=>n.kind==="char");
+  nodes.forEach((n,i)=>{const a=i/nodes.length*Math.PI*2,r=n.kind==="char"?.18:.38;P[n.id]={x:W/2+Math.cos(a)*W*r+rnd()*8,y:H/2+Math.sin(a)*H*r+rnd()*8,vx:0,vy:0};});
+  const ideal=Math.min(W,H)*.34;
+  for(let it=0;it<500;it++){
+    const k=1-it/500;
+    for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){
+      const A=P[nodes[i].id],B=P[nodes[j].id];let dx=A.x-B.x,dy=A.y-B.y,d2=dx*dx+dy*dy||.01,d=Math.sqrt(d2);
+      const f=Math.min(40,(ideal*ideal)/d2*6);dx/=d;dy/=d;A.vx+=dx*f;A.vy+=dy*f;B.vx-=dx*f;B.vy-=dy*f;}
+    links.forEach(l=>{const A=P[l.a],B=P[l.b];let dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy)||.01;
+      const both=nodes.find(n=>n.id===l.a).kind==="char"&&nodes.find(n=>n.id===l.b).kind==="char";
+      const f=(d-ideal*(both?.95:.75))*.06;dx/=d;dy/=d;A.vx+=dx*f;A.vy+=dy*f;B.vx-=dx*f;B.vy-=dy*f;});
+    nodes.forEach(n=>{const p=P[n.id],g=n.kind==="char"?.012:.004;p.vx+=(W/2-p.x)*g;p.vy+=(H/2-p.y)*g;
+      p.x+=Math.max(-20,Math.min(20,p.vx))*k;p.y+=Math.max(-20,Math.min(20,p.vy))*k;p.vx*=.5;p.vy*=.5;});
+  }
+  /* 縮放到畫框內 */
+  const xs=nodes.map(n=>P[n.id].x),ys=nodes.map(n=>P[n.id].y),mx=Math.min(...xs),Mx=Math.max(...xs),my=Math.min(...ys),My=Math.max(...ys);
+  const padX=W*.13,padY=H*.13,sx=(W-padX*2)/Math.max(1,Mx-mx),sy=(H-padY*2)/Math.max(1,My-my);
+  nodes.forEach(n=>{const p=P[n.id];p.x=padX+(p.x-mx)*sx;p.y=padY+(p.y-my)*sy;if(tall){const t=p.x;p.x=p.y;p.y=t;}});
+  return P;
+}
+function relGraph(box,focus){
+  const D=relData();if(!box)return;
+  if(!D.links.length){box.innerHTML="";box.hidden=true;return;}
+  box.hidden=false;
+  const mine=focus?D.links.filter(l=>l.a===focus||l.b===focus):D.links;
+  if(focus&&!mine.length){box.innerHTML="";box.hidden=true;return;}
+  const keep=focus?new Set(mine.flatMap(l=>[l.a,l.b])):null;
+  const nodes=focus?D.nodes.filter(n=>keep.has(n.id)):D.nodes,links=mine;
+  const types=[...new Set(links.map(l=>l.type))];
+  box.innerHTML=`<div class="rel${focus?" solo":""}">${!focus&&D.intro?`<p class="rel-intro">${inline(D.intro)}</p>`:""}
+    <div class="rel-stage"><svg class="rel-lines" aria-hidden="true"></svg><div class="rel-tags"></div><div class="rel-nodes"></div></div>
+    <div class="rel-legend">${types.map(t=>`<span class="${REL_TYPES[t].cls}"><i></i>${esc(t)}</span>`).join("")}</div>
+    <div class="rel-info" aria-live="polite"></div></div>`;
+  const stage=box.querySelector(".rel-stage"),svg=box.querySelector(".rel-lines"),wrap=box.querySelector(".rel-nodes"),tags=box.querySelector(".rel-tags"),info=box.querySelector(".rel-info");
+  let cur=focus||"";
+  const nodeHtml=n=>`<button type="button" class="rel-n k-${n.kind}${n.id===focus?" me":""}" data-id="${esc(n.id)}" aria-label="${esc(n.name)}">
+    <span class="rel-av">${n.kind==="char"?(n.img?`<img src="${esc(n.img)}" alt="" loading="lazy">`:`<b>${esc(n.name.slice(0,1))}</b>`):`<b>${esc(n.icon)}</b>`}</span>
+    <span class="rel-nm">${esc(n.name)}</span></button>`;
+  wrap.innerHTML=nodes.map(nodeHtml).join("");
+  function draw(){
+    const W=stage.clientWidth,H=stage.clientHeight;if(!W||!H)return;box.querySelector(".rel").classList.toggle("compact",W<560);
+    const P=relLayout(nodes,links,W,H);
+    svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+    /* 同一對之間有兩條關係時，往兩邊彎 */
+    const pair={},T=[];
+    svg.innerHTML=links.map((l,i)=>{const A=P[l.a],B=P[l.b],key=[l.a,l.b].sort().join("|"),k=(pair[key]=(pair[key]||0)+1);
+      const mx=(A.x+B.x)/2,my=(A.y+B.y)/2,dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy)||1,bend=(k===1?.12:-.22)*d,cx=mx-dy/d*bend,cy=my+dx/d*bend;
+      const lx=(mx+cx)/2,ly=(my+cy)/2;if(l.label)T.push(`<button type="button" class="rel-tag ${REL_TYPES[l.type].cls}" data-i="${i}" style="left:${lx}px;top:${ly}px">${esc(l.label)}</button>`);
+      return `<g class="rel-l ${REL_TYPES[l.type].cls}" data-i="${i}" data-a="${esc(l.a)}" data-b="${esc(l.b)}">
+        <path class="hit" d="M${A.x} ${A.y} Q${cx} ${cy} ${B.x} ${B.y}"/>
+        <path class="ln" d="M${A.x} ${A.y} Q${cx} ${cy} ${B.x} ${B.y}"/>
+</g>`;}).join("");
+    tags.innerHTML=T.join("");tags.querySelectorAll(".rel-tag").forEach(t=>t.onclick=()=>showLink(+t.dataset.i));
+    wrap.querySelectorAll(".rel-n").forEach(b=>{const p=P[b.dataset.id];b.style.left=p.x+"px";b.style.top=p.y+"px";});
+    svg.querySelectorAll(".rel-l").forEach(g=>g.onclick=()=>showLink(+g.dataset.i));
+    paint();
+  }
+  function paint(){
+    box.querySelector(".rel").classList.toggle("focused",!!cur);
+    wrap.querySelectorAll(".rel-n").forEach(b=>{const id=b.dataset.id,on=!cur||id===cur||links.some(l=>(l.a===cur&&l.b===id)||(l.b===cur&&l.a===id));b.classList.toggle("dim",!on);b.classList.toggle("on",id===cur);});
+    svg.querySelectorAll(".rel-l").forEach(g=>{const on=!cur||g.dataset.a===cur||g.dataset.b===cur;g.classList.toggle("dim",!on);g.classList.toggle("hl",!!cur&&on);});
+    tags.querySelectorAll(".rel-tag").forEach(t=>{const l=links[+t.dataset.i],on=!cur||l.a===cur||l.b===cur;t.classList.toggle("dim",!on);});
+  }
+  function showNode(id){
+    const n=nodes.find(x=>x.id===id);if(!n)return;cur=id;paint();
+    const mineL=links.filter(l=>l.a===id||l.b===id);
+    info.innerHTML=`<div class="ri-head"><span class="rel-av sm">${n.kind==="char"&&n.img?`<img src="${esc(n.img)}" alt="">`:`<b>${esc(n.kind==="char"?n.name.slice(0,1):n.icon)}</b>`}</span>
+      <div><b class="ri-name">${esc(n.name)}</b>${n.sub?`<small>${esc(n.sub)}</small>`:""}</div>
+      ${n.href&&n.id!==focus?`<a class="ri-go" href="${n.href}">${n.kind==="char"?"角色介紹":"百科"} →</a>`:""}</div>
+      ${n.note?`<p class="ri-note">${inline(n.note)}</p>`:""}
+      <ul class="ri-list">${mineL.map(l=>{const o=l.a===id?l.b:l.a;return `<li class="${REL_TYPES[l.type].cls}"><button type="button" data-go="${esc(o)}"><i></i><b>${esc(o)}</b><span>${esc(l.label||l.type)}</span></button>${l.note?`<p>${inline(l.note)}</p>`:""}</li>`;}).join("")}</ul>`;
+    info.classList.add("show");
+    info.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>showNode(b.dataset.go));
+  }
+  function showLink(i){
+    const l=links[i];cur="";paint();box.querySelector(".rel").classList.add("focused");
+    svg.querySelectorAll(".rel-l").forEach(g=>{const on=+g.dataset.i===i;g.classList.toggle("dim",!on);g.classList.toggle("hl",on);});
+    tags.querySelectorAll(".rel-tag").forEach(t=>t.classList.toggle("dim",+t.dataset.i!==i));
+    wrap.querySelectorAll(".rel-n").forEach(b=>b.classList.toggle("dim",b.dataset.id!==l.a&&b.dataset.id!==l.b));
+    info.innerHTML=`<div class="ri-pair ${REL_TYPES[l.type].cls}"><button type="button" data-go="${esc(l.a)}">${esc(l.a)}</button><span class="ri-mid"><i></i>${esc(l.label||l.type)}<i></i></span><button type="button" data-go="${esc(l.b)}">${esc(l.b)}</button></div>
+      ${l.note?`<p class="ri-note">${inline(l.note)}</p>`:""}`;
+    info.classList.add("show");
+    info.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>showNode(b.dataset.go));
+  }
+  wrap.addEventListener("click",e=>{const b=e.target.closest(".rel-n");if(!b)return;if(cur===b.dataset.id&&!focus){cur="";paint();info.classList.remove("show");info.innerHTML=hint;return;}showNode(b.dataset.id);});
+  const hint=`<p class="ri-hint">${focus?"點一下人物或連線，看看關係的細節":"點一下人物，看看他和誰有關係；點連線上的字，看那段關係的故事"}</p>`;
+  info.innerHTML=hint;
+  draw();if(focus)showNode(focus);
+  let rt=0;const ro=new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{const keepCur=cur;draw();if(keepCur)showNode(keepCur);},120);});ro.observe(stage);
+}
+
 function renderChars(){
   $("#chars").innerHTML=CHARS.length?"":`<p style="color:var(--muted)">還沒有角色。</p>`;
   if(CHARS.length)$("#chars").innerHTML=CHARS.map(h=>{const n=h.name;return `<div class="char"><a class="art" href="#char-${enc(n)}" aria-label="${esc(n)}的介紹">${avatarOf(n)}</a><div>
   <h3><a class="cardlink" href="#char-${enc(n)}">${esc(n)}</a></h3><div class="ro">${esc(h.role)}</div><p>${inline(h.summary)}</p>
   <div class="meta"><span class="tag story">${sideOf(n).length} 篇角色故事</span><span class="tag warm">${commOf(n).length} 張委託圖</span></div>
   <a href="#char-${enc(n)}">看完整介紹 →</a></div></div>`}).join("");
+  const rm=$("#relMap");if(rm){relGraph(rm);$("#relWrap").hidden=rm.hidden;}
 }
 function renderCharPage(n){
   const h=charOf(n); if(!h){location.replace("#characters");return;}
@@ -1854,6 +2051,7 @@ function renderCharPage(n){
       <dl class="profile">${(h.profile||[]).map(p=>`<dt>${esc(p.label)}</dt><dd>${inline(p.value)}</dd>`).join("")}</dl></div></div>
     ${(()=>{const iu=introUrl(h.introHtml),ip=String(h.introPlace||"").trim(),bio=`<div class="bio rich">${blocks(h.bio).join("")}</div>`,ib=iu?`<div class="char-intro" id="charIntro" aria-busy="true"></div>`:"";
       return !iu?bio:ip==="取代介紹文字"?ib:ip==="介紹文字下面"?bio+ib:ib+bio;})()}
+    <div id="charRelW" hidden><div class="sec"><h2>人物關係</h2><a href="#characters">完整關係圖</a></div><div id="charRel"></div></div>
     ${refs.length?`<div class="sec"><h2>設定圖</h2></div><div class="grid" id="charRefs">${refs.map((r,i)=>`<button type="button" class="piece${r.size==="加大"?" wide":""}" data-ref="${i}"><div class="art">${picT(r.src,"ref-"+n+i,r.caption)}</div>${r.caption?`<div class="cap"><b>${esc(r.caption)}</b></div>`:""}</button>`).join("")}</div>`:""}
     <div class="sec"><h2>委託圖</h2><a href="#commissions">全部委託圖</a></div>
     ${cm.length?`<div class="grid" id="charComm">${cm.map(commCard).join("")}</div><div class="more-wrap" id="charCommMoreW" hidden><button type="button" class="more-btn" id="charCommMore"></button></div>`:`<p style="color:var(--muted)">還沒有這個角色的委託圖。</p>`}
@@ -1864,6 +2062,7 @@ function renderCharPage(n){
   glossify($("#charPage .bio"));
   if(introUrl(h.introHtml))loadIntro(introUrl(h.introHtml));
   const g=$("#charComm"); if(g){bindComm(g);commClip(g,cm.length);}
+  {const cr=$("#charRel");if(cr){relGraph(cr,n);$("#charRelW").hidden=cr.hidden;}}
   const rg=$("#charRefs"); if(rg)rg.querySelectorAll("[data-ref]").forEach(b=>b.onclick=()=>{const r=refs[+b.dataset.ref];openLb(pic(r.src,"ref",r.caption),r.caption||h.name+" 設定圖","",`<span class="tag story">${esc(h.name)}</span>`);});
 }
 
