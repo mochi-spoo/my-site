@@ -1121,7 +1121,7 @@ footer{background:linear-gradient(90deg,transparent,rgba(242,165,74,.35),transpa
 /* ---------- 人物關係圖 ---------- */
 .rel{position:relative;margin:4px 0 34px}
 .rel-intro{color:var(--muted);line-height:1.9;margin:0 0 14px}
-.rel-stage{position:relative;height:min(560px,62vw);min-height:420px;border-radius:14px;overflow:hidden;isolation:isolate;
+.rel-stage{position:relative;height:min(640px,66vw);min-height:440px;border-radius:14px;overflow:hidden;isolation:isolate;
   border:1px solid rgba(242,165,74,.22);
   background:radial-gradient(60% 55% at 50% 50%,rgba(242,165,74,.08),transparent 70%),radial-gradient(90% 70% at 50% 120%,rgba(229,84,43,.12),transparent 60%),linear-gradient(180deg,#120f13,#0c0a0d);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 18px 40px -24px rgba(0,0,0,.9)}
@@ -1191,7 +1191,7 @@ footer{background:linear-gradient(90deg,transparent,rgba(242,165,74,.35),transpa
 .ri-mid i{width:24px;border-top:1.5px solid var(--c)}
 .rel-info .ri-pair+.ri-note{text-align:center}
 @media (max-width:640px){
-  .rel-stage{height:auto;aspect-ratio:3/4;min-height:0}
+  .rel-stage{height:auto;aspect-ratio:2/3;min-height:0}
   .rel-n.k-char .rel-av{width:58px;height:58px}
   .rel-n.k-char .rel-av b{font-size:22px}
   .rel-n.k-extra .rel-av{width:38px;height:38px;border-radius:9px}
@@ -1943,12 +1943,12 @@ function relLayout(nodes,links,W0,H0){
   const P={},deg={};links.forEach(l=>{deg[l.a]=(deg[l.a]||0)+1;deg[l.b]=(deg[l.b]||0)+1;});
   const chars=nodes.filter(n=>n.kind==="char");
   nodes.forEach((n,i)=>{const a=i/nodes.length*Math.PI*2,r=n.kind==="char"?.18:.38;P[n.id]={x:W/2+Math.cos(a)*W*r+rnd()*8,y:H/2+Math.sin(a)*H*r+rnd()*8,vx:0,vy:0};});
-  const ideal=Math.min(W,H)*.34;
+  const ideal=Math.min(W,H)*(nodes.length>8?.3:.34)*Math.max(1,Math.sqrt(nodes.length/7));
   for(let it=0;it<500;it++){
     const k=1-it/500;
     for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){
       const A=P[nodes[i].id],B=P[nodes[j].id];let dx=A.x-B.x,dy=A.y-B.y,d2=dx*dx+dy*dy||.01,d=Math.sqrt(d2);
-      const f=Math.min(40,(ideal*ideal)/d2*6);dx/=d;dy/=d;A.vx+=dx*f;A.vy+=dy*f;B.vx-=dx*f;B.vy-=dy*f;}
+      const f=Math.min(60,(ideal*ideal)/d2*8);dx/=d;dy/=d;A.vx+=dx*f;A.vy+=dy*f;B.vx-=dx*f;B.vy-=dy*f;}
     links.forEach(l=>{const A=P[l.a],B=P[l.b];let dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy)||.01;
       const both=nodes.find(n=>n.id===l.a).kind==="char"&&nodes.find(n=>n.id===l.b).kind==="char";
       const f=(d-ideal*(both?.95:.75))*.06;dx/=d;dy/=d;A.vx+=dx*f;A.vy+=dy*f;B.vx-=dx*f;B.vy-=dy*f;});
@@ -1994,6 +1994,17 @@ function relGraph(box,focus){
         <path class="ln" d="M${A.x} ${A.y} Q${cx} ${cy} ${B.x} ${B.y}"/>
 </g>`;}).join("");
     tags.innerHTML=T.join("");tags.querySelectorAll(".rel-tag").forEach(t=>t.onclick=()=>showLink(+t.dataset.i));
+    /* 線上的字互相擋住、或擋到人物時，稍微推開 */
+    const tg=[...tags.querySelectorAll(".rel-tag")].map(t=>({t,x:parseFloat(t.style.left),y:parseFloat(t.style.top),w:t.offsetWidth+6,h:t.offsetHeight+4}));
+    const nb=[...wrap.querySelectorAll(".rel-n")].map(b=>{const p=P[b.dataset.id];return {x:p.x,y:p.y+b.offsetHeight*.12,w:b.offsetWidth+8,h:b.offsetHeight+4};});
+    for(let it=0;it<60;it++){let moved=false;
+      for(let i=0;i<tg.length;i++){const a=tg[i];
+        for(let j=i+1;j<tg.length;j++){const b=tg[j],ox=(a.w+b.w)/2-Math.abs(a.x-b.x),oy=(a.h+b.h)/2-Math.abs(a.y-b.y);
+          if(ox>0&&oy>0){moved=true;if(oy<ox){const s=(a.y<b.y?-1:1)*oy/2;a.y+=s;b.y-=s;}else{const s=(a.x<b.x?-1:1)*ox/2;a.x+=s;b.x-=s;}}}
+        nb.forEach(n=>{const ox=(a.w+n.w)/2-Math.abs(a.x-n.x),oy=(a.h+n.h)/2-Math.abs(a.y-n.y);if(ox>0&&oy>0){moved=true;if(oy<ox)a.y+=(a.y<n.y?-1:1)*oy;else a.x+=(a.x<n.x?-1:1)*ox;}});
+        a.x=Math.max(a.w/2+4,Math.min(W-a.w/2-4,a.x));a.y=Math.max(a.h/2+4,Math.min(H-a.h/2-4,a.y));}
+      if(!moved)break;}
+    tg.forEach(o=>{o.t.style.left=o.x+"px";o.t.style.top=o.y+"px";});
     wrap.querySelectorAll(".rel-n").forEach(b=>{const p=P[b.dataset.id];b.style.left=p.x+"px";b.style.top=p.y+"px";});
     svg.querySelectorAll(".rel-l").forEach(g=>g.onclick=()=>showLink(+g.dataset.i));
     paint();
