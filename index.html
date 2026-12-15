@@ -1971,7 +1971,7 @@ function relLayout(nodes,links,W,H,center){
   for(let it=0;it<200;it++){let mv=false;for(let i=0;i<m;i++){const A=all[i],B=all[(i+1)%m];let d=B.a-A.a;if(i===m-1)d+=TAU;
     if(m>1&&d<gap){const s=(gap-d)/2;A.a-=s;B.a+=s;mv=true;}}if(!mv)break;}
   P[hub]={x:cx,y:cy};
-  const k1=inner.length&&outer.length?.6:.78;
+  const k1=inner.length&&outer.length?.56:.78;
   inner.forEach(n=>{P[n.id]={x:cx+Math.cos(ang[n.id])*rx*k1,y:cy+Math.sin(ang[n.id])*ry*k1};});
   all.forEach(w=>{P[w.n.id]={x:cx+Math.cos(w.a)*rx,y:cy+Math.sin(w.a)*ry};});
   return P;
@@ -2001,14 +2001,16 @@ function relGraph(box,focus){
     const P=relLayout(nodes,links,W,H,focus);
     svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
     /* 同一對之間有兩條關係時，往兩邊彎 */
-    const pair={},T=[];
+    const pair={},T=[],CV={};
     svg.innerHTML=links.map((l,i)=>{const A=P[l.a],B=P[l.b],key=[l.a,l.b].sort().join("|"),k=(pair[key]=(pair[key]||0)+1);
       const mx=(A.x+B.x)/2,my=(A.y+B.y)/2,dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy)||1;let bend=(k===1?.12:-.22)*d;
       /* 線如果會穿過別人的頭像，就彎得大一點繞過去 */
       for(const o of nodes){if(o.id===l.a||o.id===l.b)continue;const q=P[o.id],t=((q.x-A.x)*dx+(q.y-A.y)*dy)/(d*d);if(t<.08||t>.92)continue;
         const side=((q.x-A.x)*dy-(q.y-A.y)*dx)/d;if(Math.abs(side)<46){bend=(side>0?1:-1)*Math.max(.3*d,Math.abs(bend));break;}}
       const cx=mx-dy/d*bend,cy=my+dx/d*bend;
-      const lx=(mx+cx)/2,ly=(my+cy)/2;if(l.label)T.push(`<button type="button" class="rel-tag ${REL_TYPES[l.type].cls}" data-i="${i}" style="left:${lx}px;top:${ly}px">${esc(l.label)}</button>`);
+      const lx=(mx+cx)/2,ly=(my+cy)/2;if(l.label){T.push(`<button type="button" class="rel-tag ${REL_TYPES[l.type].cls}" data-i="${i}" style="left:${lx}px;top:${ly}px">${esc(l.label)}</button>`);
+        /* 記下這條線上可以放字的位置（從正中間往兩端找） */
+        CV[i]=[.5,.46,.54,.42,.58,.38,.62,.34,.66,.3,.7,.26,.74,.22,.78,.18,.82].map(t=>{const u=1-t;return {x:u*u*A.x+2*u*t*cx+t*t*B.x,y:u*u*A.y+2*u*t*cy+t*t*B.y};});}
       return `<g class="rel-l ${REL_TYPES[l.type].cls}" data-i="${i}" data-a="${esc(l.a)}" data-b="${esc(l.b)}">
         <path class="hit" d="M${A.x} ${A.y} Q${cx} ${cy} ${B.x} ${B.y}"/>
         <path class="ln" d="M${A.x} ${A.y} Q${cx} ${cy} ${B.x} ${B.y}"/>
@@ -2016,7 +2018,16 @@ function relGraph(box,focus){
     tags.innerHTML=T.join("");tags.querySelectorAll(".rel-tag").forEach(t=>t.onclick=()=>showLink(+t.dataset.i));
     /* 線上的字互相擋住、或擋到人物時，稍微推開 */
     const tg=[...tags.querySelectorAll(".rel-tag")].map(t=>({t,x:parseFloat(t.style.left),y:parseFloat(t.style.top),w:t.offsetWidth+6,h:t.offsetHeight+4}));
-    const nb=[...wrap.querySelectorAll(".rel-n")].map(b=>{const p=P[b.dataset.id];return {x:p.x,y:p.y+b.offsetHeight*.12,w:b.offsetWidth+8,h:b.offsetHeight+4};});
+    /* 每個人物分成「頭像」和「名字」兩塊來算，字可以貼近頭像旁邊、不會被名字的寬度擋住 */
+    const nb=[...wrap.querySelectorAll(".rel-n")].flatMap(b=>{const p=P[b.dataset.id],bw=b.offsetWidth,bh=b.offsetHeight;
+      return [...b.querySelectorAll(".rel-av,.rel-nm")].map(e=>({x:p.x-bw/2+e.offsetLeft+e.offsetWidth/2,y:p.y-bh/2+e.offsetTop+e.offsetHeight/2,w:e.offsetWidth,h:e.offsetHeight+2}));});
+    /* 先沿著線找一個不會擋到人物、也不會和別的字重疊的位置 */
+    const hitB=(a,x,y,o)=>(a.w+o.w)/2>Math.abs(x-o.x)&&(a.h+o.h)/2>Math.abs(y-o.y),placed=[];
+    tg.forEach(a=>{const c=CV[+a.t.dataset.i]||[];
+      const ok=p=>p.x-a.w/2>=4&&p.x+a.w/2<=W-4&&p.y-a.h/2>=4&&p.y+a.h/2<=H-4&&!nb.some(n=>hitB(a,p.x,p.y,n))&&!placed.some(o=>hitB(a,p.x,p.y,o));
+      /* 線太短放不下時，改放在線的上方或下方一點 */
+      const more=[];[1,2,3].forEach(k=>c.forEach(q=>{more.push({x:q.x,y:q.y+k*(a.h*.8)},{x:q.x,y:q.y-k*(a.h*.8)});}));
+      const p=c.find(ok)||more.find(ok);if(p){a.x=p.x;a.y=p.y;}placed.push(a);});
     for(let it=0;it<60;it++){let moved=false;
       for(let i=0;i<tg.length;i++){const a=tg[i];
         for(let j=i+1;j<tg.length;j++){const b=tg[j],ox=(a.w+b.w)/2-Math.abs(a.x-b.x),oy=(a.h+b.h)/2-Math.abs(a.y-b.y);
