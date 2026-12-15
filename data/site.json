@@ -71,7 +71,8 @@
       {
         "name": "實驗室",
         "kind": "過去",
-        "icon": "🧪",
+        "icon": "",
+        "imageUrl": "https://raw.githubusercontent.com/rinnoyaya/images/refs/heads/main/The%20Empty%20Vessel.png",
         "term": "",
         "note": "諾雅出身的地方。到現在她最討厭的，還是實驗室和針筒。"
       },
