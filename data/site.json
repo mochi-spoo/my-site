@@ -48,7 +48,8 @@
       {
         "name": "玄城本家",
         "kind": "咒術世家",
-        "icon": "🏯",
+        "icon": "",
+        "imageUrl": "https://raw.githubusercontent.com/rinnoyaya/images/refs/heads/main/The%20Silent%20Gates%20of%20House%20Genjo.png",
         "term": "玄城家",
         "note": "古老而龐大的咒術世家，重視血統、繼承資格與咒力強度。表面上是受人敬畏的名門，本家內部卻充滿黑暗、權謀與禁術。"
       },
@@ -92,6 +93,7 @@
         "name": "委託人們",
         "kind": "上門的客人",
         "icon": "🕯️",
+        "imageUrl": "https://raw.githubusercontent.com/rinnoyaya/images/main/mysterious-client.png",
         "term": "",
         "note": "來黑曜石堡壘找咒術師委託的人們。"
       }
