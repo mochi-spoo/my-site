@@ -1788,6 +1788,88 @@ content:
         pattern:
           regex: ^(|#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6})$
           message: '請填 # 開頭的色碼，例如 #3a4ea6'
+  - name: site-relations
+    label: 人物關係圖
+    description: 角色頁上方的互動關係圖。角色會自動從「角色」帶進來（隱藏的角色不會出現），這裡只要填「關係」，以及不是角色的人物、組織或地點。
+    type: file
+    path: data/site.json
+    format: json
+    fields:
+    - name: relations
+      label: 人物關係圖
+      type: object
+      fields:
+      - name: intro
+        label: 關係圖上方的說明
+        type: text
+        description: 選填。顯示在角色列表的關係圖上方
+      - name: extras
+        label: 其他人物、組織、地點
+        type: object
+        description: 不是角色、但想出現在關係圖上的對象，例如「玄城家長老們」「實驗室」。會用菱形小圖示顯示
+        list:
+          collapsible:
+            collapsed: true
+            summary: '{icon} {name}'
+        fields:
+        - name: name
+          label: 名稱
+          type: string
+          required: true
+        - name: kind
+          label: 類別
+          type: string
+          description: 選填。顯示在名稱下面，例如：組織、地點、家族
+        - name: icon
+          label: 圖示
+          type: string
+          description: 一個表情符號，例如 🏯 🧪 🦊。留空會顯示 ✦
+        - name: term
+          label: 對應的百科名詞
+          type: string
+          description: 選填。填百科裡的名詞（一字不差），點開後會出現「百科 →」的按鈕
+        - name: note
+          label: 說明
+          type: text
+          description: 選填。點這個對象時顯示的一段介紹
+      - name: links
+        label: 關係
+        type: object
+        description: 每一條線就是一段關係。「誰」和「和誰」要填角色名字或上面「其他人物」的名稱，一字不差；對不上名字的那一條不會顯示
+        list:
+          collapsible:
+            collapsed: true
+            summary: '{from} ─ {label} ─ {to}'
+        fields:
+        - name: from
+          label: 誰
+          type: string
+          required: true
+        - name: to
+          label: 和誰
+          type: string
+          required: true
+        - name: type
+          label: 關係種類
+          type: select
+          description: 決定線的顏色和樣式
+          options:
+            values:
+            - 伴侶
+            - 家人
+            - 同伴
+            - 對立
+            - 所屬
+            - 過去
+            - 其他
+        - name: label
+          label: 線上的字
+          type: string
+          description: 很短的一句，例如：夫妻、同父異母的兄弟、厭惡
+        - name: note
+          label: 這段關係的說明
+          type: text
+          description: 選填。點這條線或點人物時會顯示
   - name: site-safety
     label: 成人內容與圖片保護
     description: 18+ 內容的年齡確認，以及防止圖片被另存的設定。
