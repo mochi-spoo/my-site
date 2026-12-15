@@ -63,7 +63,8 @@
       {
         "name": "望月家",
         "kind": "東方的家族",
-        "icon": "🌕",
+        "icon": "",
+        "imageUrl": "https://raw.githubusercontent.com/rinnoyaya/images/refs/heads/main/The%20Moon%20Fox%E2%80%99s%20Lantern.png",
         "term": "",
         "note": "月影母系的血脈來源。"
       },
@@ -92,7 +93,7 @@
       {
         "name": "委託人們",
         "kind": "上門的客人",
-        "icon": "🕯️",
+        "icon": "",
         "imageUrl": "https://raw.githubusercontent.com/rinnoyaya/images/main/mysterious-client.png",
         "term": "",
         "note": "來黑曜石堡壘找咒術師委託的人們。"
