@@ -80,7 +80,8 @@
       {
         "name": "黑曜石堡壘",
         "kind": "龍之谷",
-        "icon": "🔥",
+        "icon": "",
+        "imageUrl": "https://img.obsidianfirelight.com/rinya-1222/bg-title.webp",
         "term": "",
         "note": "位在龍之谷深處的堡壘，凜夜和諾雅的家。"
       },
