@@ -100,6 +100,12 @@
         "imageUrl": "https://raw.githubusercontent.com/rinnoyaya/images/main/mysterious-client.png",
         "term": "",
         "note": "來黑曜石堡壘找咒術師委託的人們。"
+      },
+      {
+        "name": "玄城雷藏",
+        "kind": "玄城家的前家主",
+        "imageUrl": "https://raw.githubusercontent.com/rinnoyaya/images/refs/heads/main/genjoraizo.png",
+        "note": "凜夜跟月影的親生父親\n雖然已經退位了 但是還是靠著長老會試圖控制兩兄弟\n因為雙方的母親某種程度上都是因雷藏而死\n所以父子三人的關係一直都很疏遠\n比較像是互相制約的關係"
       }
     ],
     "links": [
@@ -221,6 +227,20 @@
         "type": "家人",
         "label": "嫂嫂跟小叔子",
         "note": "月影是諾雅的小叔子\n而諾雅也是月影的嫂嫂(即便諾雅年紀應該比月影小)\n兩人的關係其實沒像月影對凜夜那麼劍拔弩張"
+      },
+      {
+        "from": "玄城雷藏",
+        "to": "玄城凜夜",
+        "type": "家人",
+        "label": "父子",
+        "note": "凜夜的親生父親"
+      },
+      {
+        "from": "玄城雷藏",
+        "to": "玄城月影",
+        "type": "家人",
+        "label": "父子",
+        "note": "月影的親生父親"
       }
     ]
   }
