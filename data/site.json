@@ -253,6 +253,7 @@
   },
   "guestbook": {
     "api": "https://gb.obsidianfirelight.com",
-    "sitekey": "0x4AAAAAAG6bmZ1c00-Ak2nk"
+    "sitekey": "0x4AAAAAAG6bmZ1c00-Ak2nk",
+    "whisperIntro": "「有些話不想公開說？寫在這裡，封上蠟，只會送到堡壘主人手上」"
   }
 }
