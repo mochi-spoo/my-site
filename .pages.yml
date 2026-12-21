@@ -2079,6 +2079,44 @@ content:
     - name: showDemoBanner
       label: 顯示頂部「範例網站」提示
       type: boolean
+  - name: site-guestbook
+    label: 留言板設定
+    description: 公開留言板和悄悄話信箱。審核留言請到網站右下角的選單 › 到留言審核後台。
+    type: file
+    path: data/site.json
+    format: json
+    fields:
+    - name: guestbook
+      label: 留言板
+      type: object
+      fields:
+      - name: api
+        label: 留言 Worker 網址
+        type: string
+        description: 例如 https://gb.obsidianfirelight.com 。留空的話，選單上不會出現「留言板」
+        pattern:
+          regex: ^(|https://\S+)$
+          message: 請貼上 https:// 開頭的網址（前後不要有空白）
+      - name: sitekey
+        label: Turnstile 網站金鑰
+        type: string
+        description: Cloudflare Turnstile 的「網站金鑰」（Site Key，0x 開頭）。注意：不是「秘密金鑰」，秘密金鑰只能放在 Worker 裡
+      - name: rules
+        label: 留言須知
+        type: text
+        description: 選填。一行一條，會顯示在留言框上方的警示區。留空會顯示預設的須知（審核、記錄 IP、違法依法追究）
+      - name: privacy
+        label: 隱私說明
+        type: text
+        description: 選填。一行一條，「標題：內容」的格式會分成標題和內文。留空會顯示預設的個資告知（蒐集者、目的、資料、6 個月保存期限、權利）。注意：修改保存期限時，Worker 程式裡的天數也要一起改
+      - name: intro
+        label: 公開留言板的說明文字
+        type: text
+        description: 選填。顯示在留言框上方
+      - name: whisperIntro
+        label: 悄悄話信箱的說明文字
+        type: text
+        description: 選填。留空會顯示「有些話不想公開說？寫在這裡，封上蠟，只會送到堡壘主人手上。」
   - name: history
     label: 網站歷程
     description: 首頁下方的時間軸，記錄網站的大事。
