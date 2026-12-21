@@ -2655,18 +2655,18 @@ $("#omenu").addEventListener("click",e=>{if(e.target.closest("a"))closeOwner();}
 
 /* ---------- 留言板與悄悄話信箱（後台：留言板設定） ---------- */
 /* 留言存在 Cloudflare 的 Worker＋D1 資料庫；網站只負責顯示和送出。所有留言都要在審核後台按「通過」才會公開 */
-const GB_RULES=`歡迎分享讀後心得、對角色的喜愛，或任何想說的話。
-所有留言都要經過審核才會公開；人身攻擊、謾罵、騷擾、歧視、色情、廣告或洗版的內容，一律不會公開。
-為了防止惡意留言，送出時會記錄 IP 位址與時間（悄悄話也一樣），詳細內容請看下方的「隱私說明」。
-涉及公然侮辱、誹謗、恐嚇等違法行為的留言，堡壘主人會保留證據，並依法追究責任。
+const GB_RULES=`歡迎分享讀後心得、對角色的喜愛，或任何想說的話
+所有留言都要經過審核才會公開；人身攻擊、謾罵、騷擾、歧視、色情、廣告或洗版的內容，一律不會公開
+為了防止惡意留言，送出時會記錄 IP 位址與時間（悄悄話也一樣），詳細內容請看下方的「隱私說明」
+涉及公然侮辱、誹謗、恐嚇等違法行為的留言，堡壘主人會保留證據，並依法追究責任
 網路不是法外之地，請為自己說出口的每一句話負責。`;
 const GB_PRIVACY=`蒐集者：黑曜石堡壘站長。
 蒐集目的：管理留言板與悄悄話信箱、防止垃圾訊息與惡意留言，以及在發生違法行為時保存證據、配合司法調查。
-蒐集的資料：你填寫的名字與內容、送出時間、IP 位址、IP 所在國家，以及瀏覽器與裝置資訊。
-保存期限：IP 位址、國家與裝置資訊保存 6 個月後自動刪除；涉及違法或惡意行為、需要作為證據的紀錄，會保存到相關法律程序結束為止。公開留言的名字和內容會一直顯示在網站上，直到你要求刪除或站長移除。
-利用方式：這些資料只有站長看得到，不會公開、出售或提供給其他人；但如果涉及違法行為，可能會提供給警察機關、檢察機關或法院。資料存放在 Cloudflare 的伺服器，伺服器可能位於台灣以外的地區。
-你的權利：依照個人資料保護法，你可以請求查詢、閱覽、複製、補充或更正、停止蒐集處理利用，或刪除你的資料。請透過「關於」頁面的聯絡方式和站長聯繫，並附上留言的大約時間和內容，方便確認是你本人。
-如果不同意以上內容，請不要送出留言或悄悄話；這不會影響你瀏覽網站的其他內容。`;
+蒐集的資料：你填寫的名字與內容、送出時間、IP 位址
+保存期限：IP 位址保存 6 個月後自動刪除；涉及違法或惡意行為、需要作為證據的紀錄，會保存到相關法律程序結束為止，公開留言的名字和內容會一直顯示在網站上，直到你要求刪除或站長移除
+利用方式：這些資料只有站長看得到，不會公開、出售或提供給其他人；但如果涉及違法行為，可能會提供給警察機關、檢察機關或法院
+你的權利：依照個人資料保護法，你可以請求查詢、閱覽、複製、補充或更正、停止蒐集處理利用，或刪除你的資料，請透過「關於」頁面的聯絡方式和站長聯繫，並附上留言的大約時間和內容，方便確認是你本人
+如果不同意以上內容，請不要送出留言或悄悄話；這不會影響你瀏覽網站的其他內容`;
 const gbCfg=()=>{const g=SITE.guestbook||{};return {privacy:String(g.privacy||"").trim()||GB_PRIVACY,rules:String(g.rules||"").trim()||GB_RULES,api:String(g.api||"").trim().replace(/\/+(admin)?\/*$/,""),key:String(g.sitekey||"").trim(),intro:g.intro||"",wIntro:g.whisperIntro||""};};
 let GB_TAB="board",GB={list:[],more:false,loaded:false,loading:false,replyName:"堡壘主人",boardOpen:true,whisperOpen:true,err:""},GB_TSP=null;
 const GB_W={};
@@ -2699,13 +2699,13 @@ function gbForm(k){
     <div class="gb-hp" aria-hidden="true"><label>網站<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
     <div class="gb-foot"><div class="gb-ts" id="gbTs-${k}"></div><button class="btn gb-send" type="submit">${w?"封緘寄出":"送出留言"}</button></div>
     <p class="gb-err" role="alert"></p>
-    <p class="gb-note">${w?"悄悄話不會公開，也不會顯示在網站上任何地方。":"留言會在堡壘主人看過之後才公開。"}送出即表示你已閱讀並同意上方的<a href="#gbPrivacy" data-pv>留言須知與隱私說明</a>。</p>
+    <p class="gb-note">${w?"悄悄話不會公開，也不會顯示在網站上任何地方":"留言會在堡壘主人看過之後才公開"}送出即表示你已閱讀並同意上方的<a href="#gbPrivacy" data-pv>留言須知與隱私說明</a>。</p>
   </form>`;
 }
 function renderGuestbook(){
   const c=gbCfg(),root=$("#gbRoot");
-  if(!c.api){root.innerHTML=`<div class="gb-closed">留言板準備中，敬請期待。</div>`;return;}
-  $("#v-guestbook .gb-head p").textContent=c.intro||"想說的話、讀完故事的心情，都可以留在這裡。";
+  if(!c.api){root.innerHTML=`<div class="gb-closed">留言板準備中，敬請期待</div>`;return;}
+  $("#v-guestbook .gb-head p").textContent=c.intro||"想說的話、讀完故事的心情，都可以留在這裡";
   if(!root.dataset.built){
     root.dataset.built="1";
     root.innerHTML=`<div class="gb-tabs" role="tablist">
@@ -2715,8 +2715,8 @@ function renderGuestbook(){
       <details class="gb-rules" open><summary><span class="gr-i">⚠</span>留言前請先讀一下</summary><ul>${c.rules.split(/\n+/).map(s=>s.trim()).filter(Boolean).map(s=>`<li>${esc(s)}</li>`).join("")}</ul></details>
       <details class="gb-privacy" id="gbPrivacy"><summary>隱私說明（個人資料蒐集告知）</summary><dl>${c.privacy.split(/\n+/).map(s=>s.trim()).filter(Boolean).map(s=>{const m=s.match(/^([^：:]{2,10})[：:](.+)$/);return m?`<dt>${esc(m[1])}</dt><dd>${esc(m[2].trim())}</dd>`:`<dd class="solo">${esc(s)}</dd>`;}).join("")}</dl><p class="gb-pv-date">最後更新：2026 年 12 月 21 日</p></details>
       <div class="gb-pane" data-k="board"><div class="gb-fbox">${gbForm("board")}</div><div class="gb-list" id="gbList"></div><button class="btn ghost gb-more" type="button" hidden>看更早的留言</button></div>
-      <div class="gb-pane" data-k="whisper" hidden><div class="gb-letter">${c.wIntro?`<p class="gb-intro">${esc(c.wIntro)}</p>`:`<p class="gb-intro">有些話不想公開說？寫在這裡，封上蠟，只會送到堡壘主人手上。</p>`}<div class="gb-fbox">${gbForm("whisper")}</div>
-        <div class="gb-done" aria-live="polite"><div class="gb-seal" aria-hidden="true">✦</div><b>信已經寄出了</b><p>堡壘主人會親手拆開它。</p><button class="btn ghost" type="button" data-again>再寫一封</button></div></div></div>`;
+      <div class="gb-pane" data-k="whisper" hidden><div class="gb-letter">${c.wIntro?`<p class="gb-intro">${esc(c.wIntro)}</p>`:`<p class="gb-intro">有些話不想公開說？寫在這裡，封上蠟，只會送到堡壘主人手上</p>`}<div class="gb-fbox">${gbForm("whisper")}</div>
+        <div class="gb-done" aria-live="polite"><div class="gb-seal" aria-hidden="true">✦</div><b>信已經寄出了</b><p>堡壘主人會親手拆開它</p><button class="btn ghost" type="button" data-again>再寫一封</button></div></div></div>`;
     root.querySelectorAll(".gb-tab").forEach(b=>b.onclick=()=>{GB_TAB=b.dataset.k;try{history.replaceState(history.state,"","#guestbook"+(GB_TAB==="whisper"?"-whisper":""));}catch(e){}gbShowTab();});
     root.addEventListener("input",e=>{const t=e.target;if(t.name==="body"){const n=t.value.length,ct=t.closest("form").querySelector(".gb-count");ct.firstElementChild.textContent=n;ct.classList.toggle("over",n>500);}});
     root.addEventListener("submit",e=>{e.preventDefault();gbSend(e.target);});
@@ -2749,7 +2749,7 @@ async function gbLoad(more){
 }
 function gbPaint(){
   const root=$("#gbRoot");if(!root||!root.dataset.built)return;
-  [["board",GB.boardOpen,"留言板暫時關閉中，晚點再來看看吧。"],["whisper",GB.whisperOpen,"悄悄話信箱暫時關閉中。"]].forEach(([k,open,msg])=>{
+  [["board",GB.boardOpen,"留言板暫時關閉中，晚點再來看看吧。"],["whisper",GB.whisperOpen,"悄悄話信箱暫時關閉中"]].forEach(([k,open,msg])=>{
     const box=root.querySelector(`.gb-pane[data-k="${k}"] .gb-fbox`);if(!box)return;
     const has=!!box.querySelector("form");
     if(!open&&has){box.innerHTML=`<div class="gb-closed">${msg}</div>`;if(GB_W[k]&&window.turnstile){try{turnstile.remove(GB_W[k].id);}catch(e){}}delete GB_W[k];}
