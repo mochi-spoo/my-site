@@ -250,5 +250,9 @@
         "note": "雷藏是控制長老會的一個重要人物\n會利用長老會的力量去達成一些骯髒的勾當"
       }
     ]
+  },
+  "guestbook": {
+    "api": "https://gb.obsidianfirelight.com",
+    "sitekey": "0x4AAAAAAG6bmTXHY8My0Ep6LTRVahyaCTg"
   }
 }
