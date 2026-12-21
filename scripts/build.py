@@ -5,7 +5,7 @@ import glob, html, json, os, re, shutil, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "_site")
-SKIP = {".git", ".github", "_site", "content", "scripts", ".pages.yml", "README.md", "r2-worker.js"}
+SKIP = {".git", ".github", "_site", "content", "scripts", ".pages.yml", "README.md", "r2-worker.js", "eggs-source-keep-private.js", "guestbook-worker.js"}
 
 # 集合資料夾 → 網站讀取的檔名，以及排序方式
 COLLECTIONS = {
