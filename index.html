@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self'; frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com https://player.bilibili.com; media-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' https://*.obsidianfirelight.com https://*.workers.dev; frame-src 'self' https://challenges.cloudflare.com https://www.youtube-nocookie.com https://player.vimeo.com https://player.bilibili.com; media-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noai, noimageai">
@@ -1214,6 +1214,108 @@ footer{background:linear-gradient(90deg,transparent,rgba(242,165,74,.35),transpa
 </style>
 <script>addEventListener("DOMContentLoaded",()=>{if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;const b=document.createElement("div");b.className="embers";b.setAttribute("aria-hidden","true");
 for(let i=0;i<22;i++){const e=document.createElement("i");e.style.left=(Math.random()*100)+"%";e.style.setProperty("--dx",(Math.random()*120-60)+"px");e.style.animationDuration=(10+Math.random()*12)+"s";e.style.animationDelay=(-Math.random()*20)+"s";b.append(e);}document.body.prepend(b);});</script>
+<style id="guestbook-style">
+/* ===== 留言板與悄悄話信箱 ===== */
+.gb{max-width:760px;margin:0 auto}
+.gb-head p{color:var(--muted);margin:0 0 22px;line-height:1.9}
+.gb-tabs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 22px}
+.gb-tab{position:relative;display:flex;align-items:center;gap:13px;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--card) 82%,transparent);color:var(--ink);font:inherit;cursor:pointer;transition:border-color .25s,box-shadow .25s,transform .25s}
+.gb-tab:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.gb-tab .gi{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;font-size:17px;color:var(--accent);background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 70%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent)}
+.gb-tab b{display:block;font-size:16px;letter-spacing:.08em}
+.gb-tab small{display:block;color:var(--muted);font-size:12.5px;margin-top:1px}
+.gb-tab.on{border-color:color-mix(in srgb,var(--accent) 70%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent) inset,0 10px 30px -18px var(--ember,#e5542b)}
+.gb-tab.on b{color:var(--accent)}
+.gb-tab[data-k="whisper"] .gi{color:#c9a2ff;background:radial-gradient(circle at 50% 35%,rgba(170,120,255,.22),transparent 70%);box-shadow:inset 0 0 0 1px rgba(170,120,255,.4)}
+.gb-tab[data-k="whisper"].on{border-color:rgba(170,120,255,.6);box-shadow:0 0 0 1px rgba(170,120,255,.3) inset,0 10px 30px -18px rgba(150,90,255,.9)}
+.gb-tab[data-k="whisper"].on b{color:#d8bdff}
+.gb-rules{margin:0 0 20px;padding:0 16px;border-radius:12px;border:1px solid rgba(229,84,43,.35);background:linear-gradient(90deg,rgba(229,84,43,.10),rgba(229,84,43,.03))}
+.gb-rules summary{display:flex;align-items:center;gap:9px;padding:12px 0;cursor:pointer;list-style:none;font-weight:600;letter-spacing:.08em;color:#ffb38a}
+.gb-rules summary::-webkit-details-marker{display:none}
+.gb-rules summary::after{content:"▾";margin-left:auto;font-size:12px;color:var(--muted);transition:transform .2s}
+.gb-rules:not([open]) summary::after{transform:rotate(-90deg)}
+.gr-i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:12px;background:rgba(229,84,43,.18);box-shadow:inset 0 0 0 1px rgba(229,84,43,.5)}
+.gb-rules ul{margin:0;padding:0 0 13px 1.3em;color:color-mix(in srgb,var(--ink) 86%,var(--muted));font-size:14px;line-height:1.85}
+.gb-rules li::marker{color:#e5542b}
+.gb-rules li:last-child{color:#ffc9a8;font-weight:500}
+.gb-privacy{margin:-8px 0 20px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:color-mix(in srgb,var(--card) 60%,transparent);scroll-margin-top:130px}
+.gb-privacy summary{padding:10px 0;cursor:pointer;font-size:13.5px;color:var(--muted);letter-spacing:.05em;list-style:none;display:flex;align-items:center;gap:8px}
+.gb-privacy summary::-webkit-details-marker{display:none}
+.gb-privacy summary::before{content:"🔒";font-size:12px}
+.gb-privacy summary::after{content:"展開 ▾";margin-left:auto;font-size:12px}
+.gb-privacy[open] summary::after{content:"收合 ▴"}
+.gb-privacy dl{margin:2px 0 6px;font-size:13.5px;line-height:1.8}
+.gb-privacy dt{color:var(--accent);font-weight:600;letter-spacing:.05em;margin-top:8px}
+.gb-privacy dd{margin:1px 0 0;color:color-mix(in srgb,var(--ink) 82%,var(--muted))}
+.gb-privacy dd.solo{margin-top:10px;color:var(--muted)}
+.gb-pv-date{font-size:12px;color:var(--muted);margin:6px 0 12px;text-align:right}
+.gb-note a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.gb-intro{color:var(--muted);line-height:1.9;margin:0 0 16px;white-space:pre-wrap}
+/* 表單 */
+.gb-form{position:relative;padding:18px 18px 16px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(180deg,color-mix(in srgb,var(--card) 92%,transparent),color-mix(in srgb,var(--card) 70%,transparent));box-shadow:0 20px 40px -30px rgba(0,0,0,.8)}
+.gb-form label{display:block;font-size:13px;color:var(--muted);letter-spacing:.06em;margin:0 0 6px}
+.gb-form input[type=text],.gb-form textarea{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:15px;color:var(--ink);background:color-mix(in srgb,var(--paper) 80%,transparent);border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none;transition:border-color .2s,box-shadow .2s}
+.gb-form input[type=text]{max-width:260px;margin-bottom:14px}
+.gb-form textarea{min-height:120px;resize:vertical;line-height:1.8}
+.gb-form input[type=text]:focus,.gb-form textarea:focus{border-color:color-mix(in srgb,var(--accent) 70%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
+.gb-count{text-align:right;font-size:12px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+.gb-count.over{color:var(--c-red,#ff7b72)}
+.gb-hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}
+.gb-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+.gb-ts{min-height:65px;flex:1 1 300px;max-width:400px}
+.gb-ts:empty::before{content:"驗證元件載入中…";display:block;font-size:12.5px;color:var(--muted);padding-top:22px}
+.gb-send{border:0;font:inherit;cursor:pointer;padding:10px 24px;letter-spacing:.1em}
+.gb-send:disabled{opacity:.55;cursor:default}
+.gb-note{font-size:12.5px;color:var(--muted);margin:10px 0 0}
+.gb-err{font-size:13px;color:var(--c-red,#ff7b72);margin:8px 0 0;min-height:0}
+.gb-err:empty{display:none}
+/* 留言 */
+.gb-list{margin-top:26px}
+.gb-msg{position:relative;padding:15px 18px 15px 20px;margin:0 0 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--line) 80%,transparent);background:color-mix(in srgb,var(--card) 70%,transparent);animation:gbIn .45s ease both}
+.gb-msg::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:2px;border-radius:2px;background:linear-gradient(var(--ember2,#ff9a3c),var(--ember,#e5542b));opacity:.75}
+.gb-mh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:5px}
+.gb-mh b{font-size:15px;letter-spacing:.04em;color:var(--lamp,var(--accent))}
+.gb-msg time{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.gb-body{white-space:pre-wrap;word-break:break-word;line-height:1.85}
+.gb-reply{margin:12px 0 2px;padding:10px 14px;border-radius:10px;background:linear-gradient(90deg,rgba(150,100,255,.12),rgba(150,100,255,.03));border:1px solid rgba(170,120,255,.22);white-space:pre-wrap;word-break:break-word;line-height:1.8;font-size:14.5px}
+.gb-rn{display:block;font-size:12.5px;letter-spacing:.08em;color:#c9a2ff;margin-bottom:2px}
+.gb-rn::before{content:"✦ ";text-shadow:0 0 8px rgba(170,120,255,.8)}
+.gb-msg.mine{border-style:dashed;border-color:color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--accent) 5%,transparent)}
+.gb-msg.mine::before{background:var(--muted);opacity:.5}
+.gb-wait{font-size:11.5px;letter-spacing:.06em;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:99px;padding:0 9px}
+.gb-empty{text-align:center;color:var(--muted);padding:34px 0;letter-spacing:.06em}
+.gb-more[hidden]{display:none}
+.gb-more{display:block;margin:6px auto 0;font:inherit;cursor:pointer}
+@keyframes gbIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* 悄悄話信箱：信紙＋封蠟 */
+.gb-letter{position:relative;padding:34px 22px 22px;border-radius:6px 6px 16px 16px;border:1px solid rgba(170,120,255,.25);background:
+  radial-gradient(120% 70% at 50% 0%,rgba(150,100,255,.10),transparent 60%),
+  linear-gradient(180deg,color-mix(in srgb,var(--card) 95%,#2a1f3a),color-mix(in srgb,var(--card) 85%,transparent));box-shadow:0 26px 50px -34px rgba(120,70,220,.8)}
+.gb-letter::before{content:"";position:absolute;left:-1px;right:-1px;top:-1px;height:46px;border-radius:6px 6px 0 0;background:linear-gradient(180deg,rgba(170,120,255,.16),transparent);clip-path:polygon(0 0,100% 0,50% 100%);pointer-events:none}
+.gb-letter .gb-form{background:none;border:0;box-shadow:none;padding:0}
+.gb-letter .gb-intro{text-align:center;margin-bottom:18px}
+.gb-letter .gb-send{background:linear-gradient(180deg,#8f5bd9,#6a3cb3);color:#fff}
+.gb-seal{width:58px;height:58px;margin:0 0 16px;border-radius:50%;font-size:20px;display:grid;place-items:center;color:#f4e2ff;
+  background:radial-gradient(circle at 38% 32%,#b98af5,#6b35b5 55%,#3d1a70);box-shadow:0 0 0 3px rgba(107,53,181,.35),0 6px 16px rgba(0,0,0,.5),0 0 20px rgba(150,90,255,.45);opacity:0;transform:scale(1.8);pointer-events:none}
+.gb-letter .gb-intro,.gb-letter .gb-fbox{transition:opacity .35s,transform .35s}
+.gb-letter.sent .gb-intro,.gb-letter.sent .gb-fbox{display:none}
+.gb-letter.sent .gb-form{opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .35s,transform .35s}
+.gb-letter.sent .gb-seal{animation:gbSeal .55s .25s cubic-bezier(.2,.9,.3,1.25) forwards}
+@keyframes gbSeal{to{opacity:1;transform:scale(1)}}
+.gb-done{display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:26px 0 14px}
+.gb-letter.sent .gb-done{display:flex;animation:gbFade .5s .15s ease both}
+@keyframes gbFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.gb-done b{font-size:18px;letter-spacing:.12em;color:#e3cfff}
+.gb-done p{color:var(--muted);margin:8px 0 16px}
+.gb-done button{font:inherit;cursor:pointer}
+.gb-closed{padding:30px 18px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px;letter-spacing:.06em}
+@media (max-width:640px){
+  .gb-tabs{gap:8px}.gb-tab{padding:12px 11px;gap:9px}.gb-tab .gi{width:32px;height:32px;font-size:14px}.gb-tab b{font-size:14.5px;letter-spacing:.04em}.gb-tab small{font-size:11.5px}
+  .gb-form{padding:15px 14px 14px}.gb-letter{padding:30px 14px 18px}.gb-form input[type=text]{max-width:none}
+  .gb-foot{flex-direction:column;align-items:stretch}.gb-ts{flex:none;max-width:none}.gb-send{width:100%}
+}
+@media (prefers-reduced-motion:reduce){.gb-msg{animation:none}.gb-letter.sent .gb-seal{animation:none;opacity:1;transform:none}}
+</style>
 </head>
 <body>
 <div class="bg-layer" id="bgLayer" aria-hidden="true"></div>
@@ -1233,6 +1335,7 @@ for(let i=0;i<22;i++){const e=document.createElement("i");e.style.left=(Math.ran
       <a href="#commissions">委託圖</a>
       <a href="#tools">小工具</a>
       <a href="#notes">文章</a>
+      <a href="#guestbook" id="navGb" hidden>留言板</a>
       <a href="#about">關於</a>
     </nav>
   </div>
@@ -1335,6 +1438,13 @@ for(let i=0;i<22;i++){const e=document.createElement("i");e.style.left=(Math.ran
 
   <section class="view" id="v-secrets">
     <div class="reader" id="secretsPage"></div>
+  </section>
+
+  <section class="view" id="v-guestbook">
+    <div class="gb">
+      <div class="gb-head"><div class="eyebrow">留言板</div><h1 style="font-size:32px;margin:4px 0 8px">留言板</h1><p>想說的話、讀完故事的心情，都可以留在這裡。</p></div>
+      <div id="gbRoot"></div>
+    </div>
   </section>
 
   <section class="view" id="v-about">
@@ -1567,7 +1677,7 @@ function newDays(){const v=SITE.newDays;if(v===undefined||v===null||v==="")retur
 function isNew(x){const d=newDays();if(!d||!x||!x.date)return false;const t=Date.parse(String(x.date).slice(0,10)+"T00:00:00+08:00");if(isNaN(t))return false;const age=Date.now()-t;return age>-864e5&&age<d*864e5;}
 const newBadge=x=>isNew(x)?`<span class="new-badge" title="最近更新">NEW</span>`:"";
 
-const SITE_VERSION="2026-11-26 v1.37";
+const SITE_VERSION="2026-12-21 v1.38";
 const BROKEN=[];
 /* 解開建置時打包過的設定檔（data/eggs.dat） */
 function unpk(t){try{const b=atob(t.trim()),u=new Uint8Array(b.length);let x=0x5b1d9e47;for(let i=0;i<b.length;i++){x=(Math.imul(x,1664525)+1013904223)>>>0;u[i]=b.charCodeAt(i)^(x>>>24);}return new TextDecoder().decode(u);}catch(e){return "";}}
@@ -1677,6 +1787,7 @@ function renderSite(){
   ].filter(u=>u.d).sort((a,b)=>String(b.d).localeCompare(String(a.d))).slice(0,6);
   $("#updates").innerHTML=ups.map(u=>`<li><time>${esc(u.d)}</time><span class="tag ${u.cls}">${u.t}</span><span class="utxt"><a href="${u.href}">${esc(u.txt)}</a>${badge(u.x)}${newBadge(u.x)}</span></li>`).join("");
   $("#navGloss").hidden=!GLOSS.length;
+  $("#navGb").hidden=!gbCfg().api;
 }
 /* ---------- 成人內容（後台每篇可勾「成人內容」；網站設定 › 成人內容設定 可設密碼） ---------- */
 let ADULT_OK=false;
@@ -2485,8 +2596,8 @@ function cmsSetup(){
   return true;
 }
 let CMS="";const cmsRefresh=()=>{const r=cmsRepo();CMS=r?CMS_ROOT+"/github/"+r:"";};cmsRefresh();
-const CMS_ENTRIES=[["chapters","故事章節"],["side","角色故事"],["series","故事系列"],["characters","角色"],["glossary","名詞百科"],["commissions","委託圖"],["tools","小工具"],["notes","文章"],["history","網站歷程"],["site","首頁與基本"],["site-about","關於頁與頁尾"],["site-theme","外觀"],["site-safety","成人與圖片保護"],["site-advanced","進階設定"],["eggs","彩蛋"]];
-const CMS_FILES=["site","site-about","site-theme","site-safety","site-advanced","eggs"];
+const CMS_ENTRIES=[["chapters","故事章節"],["side","角色故事"],["series","故事系列"],["characters","角色"],["glossary","名詞百科"],["commissions","委託圖"],["tools","小工具"],["notes","文章"],["history","網站歷程"],["site","首頁與基本"],["site-about","關於頁與頁尾"],["site-theme","外觀"],["site-safety","成人與圖片保護"],["site-advanced","進階設定"],["site-guestbook","留言板設定"],["eggs","彩蛋"]];
+const CMS_FILES=["site","site-about","site-theme","site-safety","site-advanced","site-guestbook","eggs"];
 const CMS_DIR={chapters:"content/chapters",side:"content/side-stories",series:"content/series",characters:"content/characters",glossary:"content/glossary",commissions:"content/commissions",tools:"content/tools",notes:"content/notes",history:"content/history"};
 const cmsName=k=>(CMS_ENTRIES.find(e=>e[0]===k)||[])[1]||"";
 const cmsUrl=name=>!CMS?CMS_ROOT:CMS+(CMS_FILES.includes(name)?"/file/":"/collection/")+name;
@@ -2507,6 +2618,9 @@ function updateFab(pre,arg,v){
       +`<a class="oitem" href="${cmsNew(e)}"${ext}>＋ 新增一筆「${cmsName(e)}」↗</a>`;
   }else if(v==="about"){
     h+=`<a class="oitem main" href="editor.html#edit=${enc("site:about")}" role="menuitem">✎ 用小幫手編輯關於頁</a><a class="oitem" href="${cmsUrl("site-about")}"${ext}>⚙ 到後台編輯「關於頁與頁尾」↗</a>`;
+  }else if(v==="guestbook"){
+    const g=gbCfg();
+    h+=(g.api?`<a class="oitem main" href="${esc(g.api)}/admin"${ext}>💬 到留言審核後台 ↗</a>`:"")+`<a class="oitem${g.api?"":" main"}" href="${cmsUrl("site-guestbook")}"${ext}>⚙ 留言板設定（網址、金鑰、說明文字）↗</a>`;
   }else if(v==="secrets"){
     h+=`<a class="oitem main" href="${cmsUrl("eggs")}"${ext}>⚙ 到後台編輯彩蛋 ↗</a><button class="oitem" type="button" onclick="localStorage.removeItem('fortress-secrets');localStorage.removeItem('fortress-secret-pass');sessionStorage.removeItem('egg-night');sessionStorage.removeItem('egg-bday');localStorage.removeItem('egg-bday-blown');renderSecrets();siteToast('已清除這台裝置的彩蛋紀錄')">↺ 清除我的彩蛋紀錄（測試用）</button>`;
   }else if(v==="home"){
@@ -2539,6 +2653,142 @@ document.addEventListener("click",e=>{if(!e.target.closest("#owner"))closeOwner(
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeOwner();});
 $("#omenu").addEventListener("click",e=>{if(e.target.closest("a"))closeOwner();});
 
+/* ---------- 留言板與悄悄話信箱（後台：留言板設定） ---------- */
+/* 留言存在 Cloudflare 的 Worker＋D1 資料庫；網站只負責顯示和送出。所有留言都要在審核後台按「通過」才會公開 */
+const GB_RULES=`歡迎分享讀後心得、對角色的喜愛，或任何想說的話。
+所有留言都要經過審核才會公開；人身攻擊、謾罵、騷擾、歧視、色情、廣告或洗版的內容，一律不會公開。
+為了防止惡意留言，送出時會記錄 IP 位址與時間（悄悄話也一樣），詳細內容請看下方的「隱私說明」。
+涉及公然侮辱、誹謗、恐嚇等違法行為的留言，堡壘主人會保留證據，並依法追究責任。
+網路不是法外之地，請為自己說出口的每一句話負責。`;
+const GB_PRIVACY=`蒐集者：黑曜石堡壘站長。
+蒐集目的：管理留言板與悄悄話信箱、防止垃圾訊息與惡意留言，以及在發生違法行為時保存證據、配合司法調查。
+蒐集的資料：你填寫的名字與內容、送出時間、IP 位址、IP 所在國家，以及瀏覽器與裝置資訊。
+保存期限：IP 位址、國家與裝置資訊保存 6 個月後自動刪除；涉及違法或惡意行為、需要作為證據的紀錄，會保存到相關法律程序結束為止。公開留言的名字和內容會一直顯示在網站上，直到你要求刪除或站長移除。
+利用方式：這些資料只有站長看得到，不會公開、出售或提供給其他人；但如果涉及違法行為，可能會提供給警察機關、檢察機關或法院。資料存放在 Cloudflare 的伺服器，伺服器可能位於台灣以外的地區。
+你的權利：依照個人資料保護法，你可以請求查詢、閱覽、複製、補充或更正、停止蒐集處理利用，或刪除你的資料。請透過「關於」頁面的聯絡方式和站長聯繫，並附上留言的大約時間和內容，方便確認是你本人。
+如果不同意以上內容，請不要送出留言或悄悄話；這不會影響你瀏覽網站的其他內容。`;
+const gbCfg=()=>{const g=SITE.guestbook||{};return {privacy:String(g.privacy||"").trim()||GB_PRIVACY,rules:String(g.rules||"").trim()||GB_RULES,api:String(g.api||"").trim().replace(/\/+(admin)?\/*$/,""),key:String(g.sitekey||"").trim(),intro:g.intro||"",wIntro:g.whisperIntro||""};};
+let GB_TAB="board",GB={list:[],more:false,loaded:false,loading:false,replyName:"堡壘主人",boardOpen:true,whisperOpen:true,err:""},GB_TSP=null;
+const GB_W={};
+const gbFmt=t=>{const d=new Date(t),p=n=>String(n).padStart(2,"0");return `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;};
+/* 自己送出、還在審核中的留言：只存在自己的瀏覽器，讓自己看得到「審核中」 */
+function gbMine(){let a=[];try{a=JSON.parse(localStorage.getItem("gb-mine")||"[]")||[];}catch(e){}return a.filter(m=>m&&Date.now()-m.t<14*864e5);}
+function gbSetMine(a){try{localStorage.setItem("gb-mine",JSON.stringify(a.slice(0,20)));}catch(e){}}
+function gbTurnstile(){
+  if(window.turnstile)return Promise.resolve();
+  if(!GB_TSP)GB_TSP=new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";s.async=true;
+    s.onload=()=>ok();s.onerror=()=>{GB_TSP=null;s.remove();no(new Error("驗證元件載入失敗，請檢查網路後重新整理"));};document.head.appendChild(s);});
+  return GB_TSP;
+}
+async function gbWidget(k){
+  const box=document.querySelector(`#gbTs-${k}`);if(!box||GB_W[k])return;
+  const c=gbCfg();if(!c.key){box.textContent="（還沒設定 Turnstile 網站金鑰）";return;}
+  try{await gbTurnstile();}catch(e){box.textContent=e.message;return;}
+  if(GB_W[k]||!document.body.contains(box))return;
+  GB_W[k]={token:""};
+  GB_W[k].id=turnstile.render(box,{sitekey:c.key,theme:document.documentElement.dataset.theme==="light"?"light":"dark",language:"zh-tw",size:"flexible",
+    callback:t=>{GB_W[k].token=t;},"expired-callback":()=>{GB_W[k].token="";},"error-callback":()=>{GB_W[k].token="";}});
+}
+function gbForm(k){
+  let nm="";try{nm=localStorage.getItem("gb-name")||"";}catch(e){}
+  const w=k==="whisper";
+  return `<form class="gb-form" data-k="${k}" novalidate>
+    <label for="gbName-${k}">名字</label><input type="text" id="gbName-${k}" name="name" maxlength="20" placeholder="路過的旅人" value="${esc(nm)}" autocomplete="nickname">
+    <label for="gbBody-${k}">${w?"想悄悄說的話":"留言"}</label><textarea id="gbBody-${k}" name="body" maxlength="500" placeholder="${w?"這裡寫的話只有堡壘主人看得到。":"想對堡壘說些什麼呢？"}"></textarea>
+    <div class="gb-count"><span>0</span> / 500</div>
+    <div class="gb-hp" aria-hidden="true"><label>網站<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+    <div class="gb-foot"><div class="gb-ts" id="gbTs-${k}"></div><button class="btn gb-send" type="submit">${w?"封緘寄出":"送出留言"}</button></div>
+    <p class="gb-err" role="alert"></p>
+    <p class="gb-note">${w?"悄悄話不會公開，也不會顯示在網站上任何地方。":"留言會在堡壘主人看過之後才公開。"}送出即表示你已閱讀並同意上方的<a href="#gbPrivacy" data-pv>留言須知與隱私說明</a>。</p>
+  </form>`;
+}
+function renderGuestbook(){
+  const c=gbCfg(),root=$("#gbRoot");
+  if(!c.api){root.innerHTML=`<div class="gb-closed">留言板準備中，敬請期待。</div>`;return;}
+  $("#v-guestbook .gb-head p").textContent=c.intro||"想說的話、讀完故事的心情，都可以留在這裡。";
+  if(!root.dataset.built){
+    root.dataset.built="1";
+    root.innerHTML=`<div class="gb-tabs" role="tablist">
+        <button class="gb-tab" type="button" role="tab" data-k="board"><span class="gi">✦</span><span><b>公開留言板</b><small>大家都看得到</small></span></button>
+        <button class="gb-tab" type="button" role="tab" data-k="whisper"><span class="gi">✉</span><span><b>悄悄話信箱</b><small>只有堡壘主人看得到</small></span></button>
+      </div>
+      <details class="gb-rules" open><summary><span class="gr-i">⚠</span>留言前請先讀一下</summary><ul>${c.rules.split(/\n+/).map(s=>s.trim()).filter(Boolean).map(s=>`<li>${esc(s)}</li>`).join("")}</ul></details>
+      <details class="gb-privacy" id="gbPrivacy"><summary>隱私說明（個人資料蒐集告知）</summary><dl>${c.privacy.split(/\n+/).map(s=>s.trim()).filter(Boolean).map(s=>{const m=s.match(/^([^：:]{2,10})[：:](.+)$/);return m?`<dt>${esc(m[1])}</dt><dd>${esc(m[2].trim())}</dd>`:`<dd class="solo">${esc(s)}</dd>`;}).join("")}</dl><p class="gb-pv-date">最後更新：2026 年 12 月 21 日</p></details>
+      <div class="gb-pane" data-k="board"><div class="gb-fbox">${gbForm("board")}</div><div class="gb-list" id="gbList"></div><button class="btn ghost gb-more" type="button" hidden>看更早的留言</button></div>
+      <div class="gb-pane" data-k="whisper" hidden><div class="gb-letter">${c.wIntro?`<p class="gb-intro">${esc(c.wIntro)}</p>`:`<p class="gb-intro">有些話不想公開說？寫在這裡，封上蠟，只會送到堡壘主人手上。</p>`}<div class="gb-fbox">${gbForm("whisper")}</div>
+        <div class="gb-done" aria-live="polite"><div class="gb-seal" aria-hidden="true">✦</div><b>信已經寄出了</b><p>堡壘主人會親手拆開它。</p><button class="btn ghost" type="button" data-again>再寫一封</button></div></div></div>`;
+    root.querySelectorAll(".gb-tab").forEach(b=>b.onclick=()=>{GB_TAB=b.dataset.k;try{history.replaceState(history.state,"","#guestbook"+(GB_TAB==="whisper"?"-whisper":""));}catch(e){}gbShowTab();});
+    root.addEventListener("input",e=>{const t=e.target;if(t.name==="body"){const n=t.value.length,ct=t.closest("form").querySelector(".gb-count");ct.firstElementChild.textContent=n;ct.classList.toggle("over",n>500);}});
+    root.addEventListener("submit",e=>{e.preventDefault();gbSend(e.target);});
+    root.addEventListener("click",e=>{const a=e.target.closest("[data-pv]");if(!a)return;e.preventDefault();const d=$("#gbPrivacy");d.open=true;d.scrollIntoView({behavior:"smooth",block:"start"});});
+    root.querySelector(".gb-more").onclick=()=>gbLoad(true);
+    root.querySelector("[data-again]").onclick=()=>{const L=root.querySelector(".gb-letter");L.classList.remove("sent");L.querySelector("textarea").value="";L.querySelector(".gb-count span").textContent="0";};
+  }
+  gbShowTab();
+  gbLoad(false);
+}
+function gbShowTab(){
+  const root=$("#gbRoot");
+  root.querySelectorAll(".gb-tab").forEach(b=>{const on=b.dataset.k===GB_TAB;b.classList.toggle("on",on);b.setAttribute("aria-selected",String(on));});
+  root.querySelectorAll(".gb-pane").forEach(p=>p.hidden=p.dataset.k!==GB_TAB);
+  gbWidget(GB_TAB);
+}
+async function gbLoad(more){
+  const c=gbCfg();if(GB.loading)return;GB.loading=true;
+  if(!more&&!GB.loaded)$("#gbList").innerHTML=`<div class="gb-empty">讀取留言中…</div>`;
+  const mine=gbMine(),ids=mine.map(m=>m.id).filter(x=>x>0);
+  const before=more&&GB.list.length?GB.list[GB.list.length-1].id:0;
+  try{
+    const r=await fetch(`${c.api}/api/board?${before?"before="+before+"&":""}${ids.length?"ids="+ids.join(","):""}`,{credentials:"omit",cache:ids.length?"no-store":"default"});
+    const d=await r.json();if(!r.ok)throw new Error(d.error||"讀取失敗");
+    GB.list=more?GB.list.concat(d.list):d.list;GB.more=d.more;GB.replyName=d.replyName||"堡壘主人";GB.boardOpen=d.boardOpen!==false;GB.whisperOpen=d.whisperOpen!==false;GB.loaded=true;GB.err="";
+    /* 已經審核完的（通過或沒通過）就不用再顯示「審核中」 */
+    if(d.done&&d.done.length){const done=new Set(d.done);gbSetMine(mine.filter(m=>!done.has(m.id)));}
+  }catch(e){GB.err="留言暫時讀不到，請稍後再試。";}
+  GB.loading=false;gbPaint();
+}
+function gbPaint(){
+  const root=$("#gbRoot");if(!root||!root.dataset.built)return;
+  [["board",GB.boardOpen,"留言板暫時關閉中，晚點再來看看吧。"],["whisper",GB.whisperOpen,"悄悄話信箱暫時關閉中。"]].forEach(([k,open,msg])=>{
+    const box=root.querySelector(`.gb-pane[data-k="${k}"] .gb-fbox`);if(!box)return;
+    const has=!!box.querySelector("form");
+    if(!open&&has){box.innerHTML=`<div class="gb-closed">${msg}</div>`;if(GB_W[k]&&window.turnstile){try{turnstile.remove(GB_W[k].id);}catch(e){}}delete GB_W[k];}
+    if(open&&!has){box.innerHTML=gbForm(k);if(GB_TAB===k)gbWidget(k);}
+  });
+  const pub=new Set(GB.list.map(m=>m.id));
+  const mine=gbMine().filter(m=>!pub.has(m.id));
+  const card=(m,me)=>`<article class="gb-msg${me?" mine":""}"><div class="gb-mh"><b>${esc(m.name)}</b><time>${gbFmt(m.created||m.t)}</time>${me?`<span class="gb-wait">審核中・只有你看得到</span>`:""}</div>
+    <div class="gb-body">${esc(m.body)}</div>${m.reply?`<div class="gb-reply"><span class="gb-rn">${esc(GB.replyName)}</span>${esc(m.reply)}</div>`:""}</article>`;
+  $("#gbList").innerHTML=mine.map(m=>card(m,true)).join("")+GB.list.map(m=>card(m,false)).join("")
+    +(GB.err?`<div class="gb-empty">${GB.err}</div>`:(!GB.list.length&&!mine.length?`<div class="gb-empty">還沒有人留言，來當第一個吧 ✦</div>`:""));
+  root.querySelector(".gb-more").hidden=!GB.more;
+}
+async function gbSend(f){
+  const k=f.dataset.k,c=gbCfg(),err=f.querySelector(".gb-err"),btn=f.querySelector(".gb-send");
+  const E=f.elements,name=E.name.value.trim(),body=E.body.value.trim();
+  err.textContent="";
+  if(!body){err.textContent="還沒寫內容喔。";E.body.focus();return;}
+  if(body.length>500){err.textContent="內容最多 500 個字。";return;}
+  const w=GB_W[k];
+  if(!w||!w.token){err.textContent=window.turnstile?"請等驗證完成（出現打勾）再送出。":"驗證元件還在載入，請稍等一下。";return;}
+  btn.disabled=true;const old=btn.textContent;btn.textContent="送出中…";
+  try{
+    const r=await fetch(c.api+"/api/post",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"omit",
+      body:JSON.stringify({kind:k,name,body,token:w.token,website:E.website.value})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok||!d.ok)throw new Error(d.error||"送出失敗，請稍後再試");
+    try{if(name)localStorage.setItem("gb-name",name);}catch(e){}
+    E.body.value="";f.querySelector(".gb-count span").textContent="0";
+    if(k==="board"){
+      gbSetMine([{id:d.id||0,name:name||"路過的旅人",body,t:Date.now()}].concat(gbMine()));
+      gbPaint();siteToast("留言送出了！堡壘主人看過後就會公開");
+      $("#gbList").firstElementChild&&$("#gbList").firstElementChild.scrollIntoView({behavior:"smooth",block:"center"});
+    }else f.closest(".gb-letter").classList.add("sent");
+  }catch(e){err.textContent=e.message;}
+  btn.disabled=false;btn.textContent=old;
+  if(w){w.token="";try{turnstile.reset(w.id);}catch(e){}}
+}
+
 /* ---------- 換頁 ---------- */
 /* 上一頁／下一頁時回到原本捲到的位置；點連結進新頁面則從頭開始 */
 try{history.scrollRestoration="manual";}catch(e){}
@@ -2552,6 +2802,7 @@ function route(){
   const pre=["read-","side-","char-","note-","tool-","term-","comm-"].find(p=>h.startsWith(p));
   const arg=pre?h.slice(pre.length):"";
   let v=pre==="read-"?"read":pre==="side-"?"read":pre==="char-"?"char":pre==="note-"?"note":pre==="tool-"?"tool":pre==="term-"?"term":pre==="comm-"?"commissions":h;
+  if(h==="guestbook-whisper"){v="guestbook";GB_TAB="whisper";}
   if(!document.getElementById("v-"+v))v="home";
   closeLb(true);closeGlPop();
   /* 換頁時，上一頁跳出的年齡確認視窗一起關掉 */
@@ -2567,11 +2818,12 @@ function route(){
   if(pre==="tool-")renderTool(arg);
   if(pre==="term-")renderTerm(arg);
   if(v==="glossary")renderGlossary();
+  if(v==="guestbook")renderGuestbook();
   if(pre==="comm-")openCommLink(arg);
   if(typeof eggRoute==="function")eggRoute();
   updateFab(pre,arg,v);
   /* 分頁標題：例如「第一章｜黑曜石堡壘」 */
-  const names={stories:"故事",side:"角色故事",characters:"角色",commissions:"委託圖",tools:"小工具",notes:"文章",about:"關於",glossary:"名詞百科",secrets:(EGGS&&EGGS.title)||"堡壘的秘密"};
+  const names={stories:"故事",side:"角色故事",characters:"角色",commissions:"委託圖",tools:"小工具",notes:"文章",about:"關於",guestbook:"留言板",glossary:"名詞百科",secrets:(EGGS&&EGGS.title)||"堡壘的秘密"};
   const h1=document.querySelector(".view.on h1");
   const cm=pre==="comm-"&&COMM.find(m=>commId(m)===arg);
   const sub=cm?cm.title:pre?(h1?h1.textContent.replace(/18\+$/,"").trim():""):(names[v]||"");
