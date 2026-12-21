@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' https://*.obsidianfirelight.com https://*.workers.dev; frame-src 'self' https://challenges.cloudflare.com https://www.youtube-nocookie.com https://player.vimeo.com https://player.bilibili.com; media-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' https://*.obsidianfirelight.com https://*.workers.dev; frame-src 'self' https://challenges.cloudflare.com https://*.obsidianfirelight.com https://*.workers.dev https://www.youtube-nocookie.com https://player.vimeo.com https://player.bilibili.com; media-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noai, noimageai">
@@ -1371,6 +1371,23 @@ for(let i=0;i<22;i++){const e=document.createElement("i");e.style.left=(Math.ran
 .gbs-done button{font:inherit;cursor:pointer}
 .gb-closed{padding:30px 18px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:16px;letter-spacing:.06em}
 html.gbs-lock,html.gbs-lock body{overflow:hidden}
+/* 編輯選單裡的「留言管理」 */
+.fab{position:relative}
+.fab-n{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:#e5482f;color:#fff;font-size:11.5px;font-weight:700;line-height:20px;text-align:center;box-shadow:0 0 0 2px var(--paper),0 0 10px rgba(229,72,47,.7)}
+.fab-n[hidden]{display:none}
+.oitem.gbm{justify-content:space-between}
+.oitem.gbm .gbm-n{display:inline-flex;gap:6px}
+.oitem.gbm .gbm-n b{font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:99px;background:#e5482f;color:#fff;line-height:1.5}
+.oitem.gbm .gbm-n b.w{background:#8f1b14}
+.gbadm{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(5,4,6,.66);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.gbadm[hidden]{display:none}
+.gbadm-card{position:relative;display:flex;flex-direction:column;width:min(820px,100%);height:min(880px,100%);border-radius:18px;overflow:hidden;border:1px solid rgba(242,165,74,.35);background:#0b0a0c;box-shadow:0 40px 80px -30px rgba(0,0,0,.9);animation:gbsUp .35s cubic-bezier(.2,.9,.3,1) both}
+.gbadm-bar{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 18px;border-bottom:1px solid rgba(242,165,74,.2);background:linear-gradient(180deg,#171214,#0f0c0e)}
+.gbadm-bar b{flex:1;font-size:15px;letter-spacing:.12em;color:var(--accent)}
+.gbadm-bar a,.gbadm-bar button{font:inherit;font-size:13px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:99px;padding:6px 12px;cursor:pointer;text-decoration:none}
+.gbadm-bar button.x{width:36px;height:36px;padding:0;font-size:16px}
+.gbadm iframe{flex:1;width:100%;border:0;background:#0b0a0c}
+@media (max-width:720px){.gbadm{padding:0}.gbadm-card{height:100%;border-radius:0;border:0;padding-top:env(safe-area-inset-top)}}
 /* 故事、文章、角色頁底下的留言區 */
 .pc{margin-top:46px}
 .pc .sec h2 .pc-n{font-size:13px;font-weight:500;color:var(--muted);letter-spacing:.04em;margin-left:2px}
@@ -1586,6 +1603,7 @@ html.gbs-lock,html.gbs-lock body{overflow:hidden}
 <div class="owner" id="owner" hidden>
   <div class="omenu" id="omenu" role="menu" aria-label="擁有者選單">
     <div class="osec" id="oThis"></div>
+    <div class="osec" id="oGb"></div>
     <div class="olabel">後台的每一類</div>
     <div class="ogrid" id="oAll"></div>
     <a class="oitem" href="editor.html" role="menuitem">✎ 寫作小幫手（空白草稿）</a>
@@ -1593,7 +1611,7 @@ html.gbs-lock,html.gbs-lock body{overflow:hidden}
     <a class="oitem" href="archive.html" role="menuitem">📚 劇情歸檔室（整理對話紀錄）</a>
     <div class="over" id="oVer"></div>
   </div>
-  <button class="fab" id="fab" type="button" aria-expanded="false" aria-controls="omenu">✎ 編輯</button>
+  <button class="fab" id="fab" type="button" aria-expanded="false" aria-controls="omenu">✎ 編輯<span class="fab-n" id="fabN" hidden></span></button>
 </div>
 
 <script src="e.js"></script>
@@ -1775,7 +1793,7 @@ function newDays(){const v=SITE.newDays;if(v===undefined||v===null||v==="")retur
 function isNew(x){const d=newDays();if(!d||!x||!x.date)return false;const t=Date.parse(String(x.date).slice(0,10)+"T00:00:00+08:00");if(isNaN(t))return false;const age=Date.now()-t;return age>-864e5&&age<d*864e5;}
 const newBadge=x=>isNew(x)?`<span class="new-badge" title="最近更新">NEW</span>`:"";
 
-const SITE_VERSION="2026-12-21 v1.39";
+const SITE_VERSION="2026-12-22 v2.0";
 const BROKEN=[];
 /* 解開建置時打包過的設定檔（data/eggs.dat） */
 function unpk(t){try{const b=atob(t.trim()),u=new Uint8Array(b.length);let x=0x5b1d9e47;for(let i=0;i<b.length;i++){x=(Math.imul(x,1664525)+1013904223)>>>0;u[i]=b.charCodeAt(i)^(x>>>24);}return new TextDecoder().decode(u);}catch(e){return "";}}
@@ -2718,7 +2736,7 @@ function updateFab(pre,arg,v){
     h+=`<a class="oitem main" href="editor.html#edit=${enc("site:about")}" role="menuitem">✎ 用小幫手編輯關於頁</a><a class="oitem" href="${cmsUrl("site-about")}"${ext}>⚙ 到後台編輯「關於頁與頁尾」↗</a>`;
   }else if(v==="guestbook"){
     const g=gbCfg();
-    h+=(g.api?`<a class="oitem main" href="${esc(g.api)}/admin"${ext}>💬 到留言審核後台 ↗</a>`:"")+`<a class="oitem${g.api?"":" main"}" href="${cmsUrl("site-guestbook")}"${ext}>⚙ 留言板設定（網址、金鑰、說明文字）↗</a>`;
+    h+=`<a class="oitem${g.api?"":" main"}" href="${cmsUrl("site-guestbook")}"${ext}>⚙ 留言板設定（網址、金鑰、說明文字）↗</a>`;
   }else if(v==="secrets"){
     h+=`<a class="oitem main" href="${cmsUrl("eggs")}"${ext}>⚙ 到後台編輯彩蛋 ↗</a><button class="oitem" type="button" onclick="localStorage.removeItem('fortress-secrets');localStorage.removeItem('fortress-secret-pass');sessionStorage.removeItem('egg-night');sessionStorage.removeItem('egg-bday');localStorage.removeItem('egg-bday-blown');renderSecrets();siteToast('已清除這台裝置的彩蛋紀錄')">↺ 清除我的彩蛋紀錄（測試用）</button>`;
   }else if(v==="home"){
@@ -2729,6 +2747,7 @@ function updateFab(pre,arg,v){
     if(v==="stories")h+=`<a class="oitem" href="${cmsUrl("series")}"${ext}>⚙ 管理「故事系列」↗</a>`;
   }
   $("#oThis").innerHTML=h;
+  gbOwnerMenu();
   box.hidden=false;closeOwner();
 }
 function closeOwner(){$("#owner").classList.remove("open");$("#fab").setAttribute("aria-expanded","false");}
@@ -3040,6 +3059,51 @@ async function gbSend(f){
 }
 
 
+/* ---------- 留言管理（編輯選單裡；只有打開過寫作小幫手的裝置看得到） ---------- */
+let GB_CNT=null,GB_PING_T=0;
+function gbOwnerMenu(){
+  const box=$("#oGb");if(!box)return;const c=gbCfg();
+  if(!OWNER||!c.api){box.innerHTML="";return;}
+  const n=GB_CNT||{},b=`${n.pending?`<b title="待審核">${n.pending}</b>`:""}${n.whisper?`<b class="w" title="沒讀的悄悄話">✉ ${n.whisper}</b>`:""}`;
+  box.innerHTML=`<button type="button" class="oitem gbm${n.pending||n.whisper?" main":""}" role="menuitem" data-gbadm><span>💬 留言管理</span><span class="gbm-n">${b||(GB_CNT?`<small style="opacity:.7">沒有新留言</small>`:"")}</span></button>`;
+  const fn=$("#fabN"),t=(n.pending||0)+(n.whisper||0);fn.hidden=!t;fn.textContent=t>99?"99+":t;
+}
+/* 在背景問一下有幾則待審核（用這台裝置登入過後台時存的密碼；沒登入過就不顯示數字） */
+function gbPing(){
+  const c=gbCfg();if(!OWNER||!c.api||Date.now()-GB_PING_T<20e3)return;GB_PING_T=Date.now();
+  let f=$("#gbPing");if(f)f.remove();
+  f=document.createElement("iframe");f.id="gbPing";f.title="留言數量";f.hidden=true;f.setAttribute("aria-hidden","true");f.tabIndex=-1;
+  f.src=c.api+"/admin?ping=1&t="+Date.now();document.body.appendChild(f);
+  setTimeout(()=>{if(f.isConnected)f.remove();},15e3);
+}
+addEventListener("message",e=>{
+  const c=gbCfg();if(!c.api)return;let o="";try{o=new URL(c.api).origin;}catch(x){return;}
+  if(e.origin!==o||!e.data||e.data.type!=="gb-counts")return;
+  if(e.data.counts){GB_CNT={pending:+e.data.counts.pending||0,whisper:+e.data.counts.whisper||0};gbOwnerMenu();}
+  const f=$("#gbPing");if(f&&e.source===f.contentWindow)f.remove();
+});
+function gbAdmOpen(){
+  const c=gbCfg();if(!c.api)return;closeOwner();
+  let el=$("#gbAdm");
+  if(!el){el=document.createElement("div");el.id="gbAdm";el.className="gbadm";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label","留言管理");
+    el.innerHTML=`<div class="gbadm-card"><div class="gbadm-bar"><b>💬 留言管理</b><a href="${esc(c.api)}/admin" target="_blank" rel="noopener">在新分頁開啟 ↗</a><button type="button" class="x" aria-label="關閉">✕</button></div><iframe title="留言審核後台"></iframe></div>`;
+    document.body.appendChild(el);
+    el.querySelector(".x").onclick=gbAdmClose;el.addEventListener("click",e=>{if(e.target===el)gbAdmClose();});
+    document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!el.hidden)gbAdmClose();});}
+  el.querySelector("iframe").src=c.api+"/admin?embed=1";
+  el.hidden=false;document.documentElement.classList.add("gbs-lock");el.querySelector(".x").focus();
+}
+function gbAdmClose(){
+  const el=$("#gbAdm");if(!el||el.hidden)return;
+  el.hidden=true;document.documentElement.classList.remove("gbs-lock");el.querySelector("iframe").src="about:blank";
+  /* 審核完回到網站：重新讀一次留言，剛通過的就會出現 */
+  GB.loaded=false;if($("#v-guestbook").classList.contains("on"))gbLoad(false);
+  document.querySelectorAll(".pc").forEach(s=>{delete GB_PC[s.dataset.page];gbPcLoad(s,false);});
+  GB_HOME_T=0;if($("#v-home").classList.contains("on"))gbHome();
+  GB_PING_T=0;gbPing();
+}
+document.addEventListener("click",e=>{if(e.target.closest("[data-gbadm]"))gbAdmOpen();});
+
 /* ---------- 換頁 ---------- */
 /* 上一頁／下一頁時回到原本捲到的位置；點連結進新頁面則從頭開始 */
 try{history.scrollRestoration="manual";}catch(e){}
@@ -3158,6 +3222,7 @@ load().then(()=>{
   setFs(0);
   glossPrep();renderSite();renderHistory();renderSeries();renderSide();renderChars();renderComm();renderTools();renderNotes();renderGlossary();
   if(typeof eggTime==="function"){eggTime();document.querySelector("header .logo").addEventListener("click",eggLogo);}
+  gbPing();addEventListener("focus",gbPing);
   addEventListener("hashchange",route);route();
 }).catch(err=>{
   $("#loading").textContent="內容載入失敗："+err.message+"請確認 data 資料夾裡的檔案都在，而且格式正確";
