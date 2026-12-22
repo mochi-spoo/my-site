@@ -178,6 +178,10 @@ def main():
         json.dump(scheduled_state(now), fh, ensure_ascii=False)
     warnings += build_share_pages()
     inject_home_meta()
+    try:
+        shrink_images()
+    except Exception as e:  # 縮圖只是讓網站變快，失敗的話照樣用原圖發佈
+        print(f"[略過] 縮小圖片時出錯，改用原圖：{e}")
     write_version()
     pack_eggs()
     bust_cache()
@@ -336,6 +340,112 @@ def pack_eggs():
     os.remove(src)
     print("[完成] 彩蛋設定已打包成 data/eggs.dat")
 
+
+# ---------------- 自動縮小太大的圖片 ----------------
+# 人物關係圖的圖示、角色頭像在網頁上只有幾十到兩百像素，原圖常常是 2 MB 的大檔。
+# 發佈時自動做一份小的放進 /i/，網站改用小的；原本的檔案不會動到，後台填的網址也不用改。
+def pillow():
+    try:
+        from PIL import Image
+    except ImportError:
+        import subprocess
+        for opt in (["--user", "--break-system-packages"], ["--break-system-packages"], ["--user"], []):
+            r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--disable-pip-version-check", *opt, "pillow"], capture_output=True, text=True, timeout=120)
+            if r.returncode == 0:
+                break
+        else:
+            raise RuntimeError("裝不了處理圖片的工具")
+        import importlib, site
+        importlib.reload(site)
+        importlib.invalidate_caches()
+        if site.getusersitepackages() not in sys.path:
+            sys.path.append(site.getusersitepackages())
+        from PIL import Image
+    return Image
+
+def small_image(Image, url, side):
+    """把圖片縮成長邊 side 像素的 webp，回傳新的網址；不需要縮或失敗就回傳 None"""
+    import hashlib, io, urllib.parse, urllib.request
+    url = str(url or "").strip()
+    if re.match(r"^https?://", url):
+        if urllib.parse.urlparse(url).hostname == "img.obsidianfirelight.com":
+            return None  # R2 圖庫的圖片已經有自己的縮圖
+        p = urllib.parse.urlsplit(url)
+        safe = urllib.parse.urlunsplit((p.scheme, p.netloc, urllib.parse.quote(urllib.parse.unquote(p.path)), p.query, ""))
+        raw = urllib.request.urlopen(urllib.request.Request(safe, headers={"User-Agent": "site-build"}), timeout=30).read(25_000_000)
+    elif url:
+        f = os.path.join(OUT, urllib.parse.unquote(url.split("?")[0]).lstrip("/"))
+        if not os.path.isfile(f) or os.path.getsize(f) < 200_000:
+            return None
+        raw = open(f, "rb").read()
+    else:
+        return None
+    im = Image.open(io.BytesIO(raw))
+    name = hashlib.md5(raw).hexdigest()[:12] + f"-{side}.webp"
+    os.makedirs(os.path.join(OUT, "i"), exist_ok=True)
+    path = os.path.join(OUT, "i", name)
+    if getattr(im, "is_animated", False):  # 動圖：每一格和停留時間都照舊，只換成比較省的 webp
+        frames, times = [], []
+        for k in range(im.n_frames):
+            im.seek(k)
+            times.append(im.info.get("duration") or 100)
+            fr = im.convert("RGBA")
+            fr.thumbnail((side, side), Image.LANCZOS)
+            frames.append(fr)
+        frames[0].save(path, "WEBP", save_all=True, append_images=frames[1:], duration=times, loop=im.info.get("loop", 0), quality=88, method=4)
+    else:
+        im = im.convert("RGBA" if im.mode in ("RGBA", "LA", "P") else "RGB")
+        im.thumbnail((side, side), Image.LANCZOS)
+        im.save(path, "WEBP", quality=88, method=6)
+    if os.path.getsize(path) > len(raw) * 0.8:
+        os.remove(path)
+        return None  # 省不了多少就用原圖
+    print(f"[縮圖] {len(raw) // 1024} KB → {os.path.getsize(path) // 1024} KB　{url[-60:]}")
+    return "/i/" + name
+
+def shrink_images():
+    def load(f):
+        with open(os.path.join(OUT, "data", f), encoding="utf-8") as fh:
+            return json.load(fh)
+    def save(f, d):
+        with open(os.path.join(OUT, "data", f), "w", encoding="utf-8") as fh:
+            json.dump(d, fh, ensure_ascii=False, indent=1)
+    site, chars, Image = load("site.json"), load("characters.json"), None
+    jobs = [(x, "image", 256) for x in ((site.get("relations") or {}).get("extras") or []) if isinstance(x, dict)]
+    jobs += [(x, "avatar", 640) for x in chars]
+    for x, field, side in jobs:
+        url = img_of(x, field)
+        if not url or "img.obsidianfirelight.com" in url:
+            continue
+        try:
+            Image = Image or pillow()
+            new = small_image(Image, url, side)
+        except Exception as e:
+            print(f"[略過] 圖片縮小失敗，改用原圖：{url[-60:]}（{e}）")
+            continue
+        if new:
+            x[field + "Url"] = new
+    save("site.json", site)
+    save("characters.json", chars)
+    # 角色介紹區（intros、moonfox 裡的 .html）用到的大圖和動圖
+    for f in glob.glob(os.path.join(OUT, "intros", "*.html")) + glob.glob(os.path.join(OUT, "moonfox", "*.html")):
+        page = open(f, encoding="utf-8").read()
+        new_page = page
+        for full, local in set(re.findall(r'src="((?:https://obsidianfirelight\.com)?(/(?:intros|moonfox)/[^"?]+\.(?:png|jpe?g|gif)))"', page)):
+            try:
+                Image = Image or pillow()
+                new = small_image(Image, local, 1600)
+            except Exception as e:
+                print(f"[略過] 圖片縮小失敗，改用原圖：{local}（{e}）")
+                continue
+            if new:
+                new_page = new_page.replace(f'src="{full}"', f'src="{new}"')
+        if new_page != page:
+            open(f, "w", encoding="utf-8").write(new_page)
+    # 瀏覽器會自己找 favicon.ico，沒有的話每個頁面都多一次找不到
+    ico, png = os.path.join(OUT, "favicon.ico"), os.path.join(OUT, "favicon.png")
+    if os.path.isfile(png) and not os.path.exists(ico):
+        shutil.copy2(png, ico)
 
 def write_version():
     """把 index.html 裡的版本號寫成 data/version.json，網頁發現自己是舊版時會自動更新"""
