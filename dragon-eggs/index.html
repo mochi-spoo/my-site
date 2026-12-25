@@ -313,7 +313,9 @@ async function finish(i,k){
   /* 選好的動作會留著，兩顆蛋都做過才結束，不用重選 */
   if(!mode||k==='tale'||turn.size>1)idle();else eggs.forEach((x,j)=>x.h.classList.toggle('ask',!turn.has(j)));
   const sp=/^(諾雅|凜夜|月影|雷藏|小龍|藍蛋|橘蛋)\s*[：:]\s*(.+)$/.exec(r);hint(sp?sp[2].replace(/^(?!「)(.*)$/,'「$1」'):r,sp?(sp[1]==='諾雅'?'n':sp[1]==='凜夜'?'r':sp[1]):'');
-  if(first&&!pv)try{const d=await call('/api/act',{vid,egg,act:k});S.total=d.total;if(d.counted&&done.size>=8)SOUND.fx('done');if(d.counted)toast(done.size>=8?'今天的份都陪完了，明天再來吧':`大家一共陪了他們 ${d.total.toLocaleString()} 次`)}catch(er){}
+  /* 自己陪過什麼，只記在自己的瀏覽器裡 */
+  if(first&&!pv&&!DM){const l=LS.get('log',{});l[key]=(l[key]||0)+1;LS.set('log',l)}
+  if(first&&!pv)try{const d=await call('/api/act',{vid,egg,act:k,kind:key});S.total=d.total;if(d.counted&&done.size>=8)SOUND.fx('done');if(d.counted)toast(!LS.get('told',0)?(LS.set('told',1),'你陪他們做的事，他們都會記得'):done.size>=8?'今天的份都陪完了，明天再來吧':`大家一共陪了他們 ${d.total.toLocaleString()} 次`)}catch(er){}
 }
 /* 心跳聲 */
 function beat(i){eggs[i].beat=1;SOUND.fx('heart',i,S.stage||0)}
@@ -346,14 +348,14 @@ function born(){[0,1].forEach(i=>{const e=eggs[i],k=S.babies[EG[i]]||{},el=e.el,
   const own=()=>{el.innerHTML='';e.bb=null;lay(el,'sb'+i);lay(el,'bb'+i);lay(el,'sh'+i)};own();
   if(k.img&&/^https:\/\//.test(k.img)){const im=new Image();im.onload=()=>{const n=im.naturalWidth/im.naturalHeight>2.4?4:1,w=b[2]*1.22,h=w*2/3*im.naturalHeight/(im.naturalWidth/n),d=document.createElement('div');d.className='baby';d.dataset.n=n;
     Object.assign(d.style,{left:(b[0]+b[2]/2-w/2)*100+'%',width:w*100+'%',top:(b[1]+b[3]-h)*100+'%',height:h*100+'%',backgroundImage:`url("${CSS.escape?encodeURI(k.img):k.img}")`,backgroundSize:n*100+'% 100%'});el.innerHTML='';el.appendChild(d);e.bb=d;face(i,1)};im.src=k.img}
-  e.h.setAttribute('aria-label',k.name||NAME[i]+'的寶寶')})}
+  e.h.setAttribute('aria-label',k.name||k.title||NAME[i]+'的寶寶')})}
 setInterval(()=>{if(!S||!S.hatched||document.hidden)return;const i=Math.random()<.5?0:1;if(eggs[i].bb){face(i,2);setTimeout(()=>face(i,1),180)}else if(Math.random()<.4)anim(i,'jump')},2600);
 function cheerUp(i){if(talking)return;if(cheer[i]>=6)return;cheer[i]++;SOUND.fx('crack',cheer[i]/6);anim(i,'kn');spark(eggs[i].cx,eggs[i].cy+.03,EG[i],10);eggs[i].crb.style.opacity=cheer[i]/6;eggs[i].cra.style.opacity=1;eggs[i].glw.style.opacity=.4+cheer[i]/10;
   if(cheer[i]===6)hint(cheer[1-i]>=6?'……':`${NAME[i]}差一點點就出來了，也幫${NAME[1-i]}加油`);
   if(cheer[0]>=6&&cheer[1]>=6){ask(false);cheer=null;setTimeout(()=>{SOUND.fx('burst');$('#flash').classList.add('on');setTimeout(()=>{born();S.hatched=true;[0,1].forEach(j=>spark(eggs[j].cx,eggs[j].cy,'gold',50));$('#flash').classList.remove('on');SOUND.mood(5);SOUND.fx('born');if(!pv&&!DM)LS.set('born',1);const l=S.hatch.after.slice();if(S.babies.text)l.push(...S.babies.text.split(/\n+/).filter(Boolean).map(x=>['',x]));say(l,idle)},RM?50:650)},500)}}
 function hatchShow(){S.hatched=false;S.stage=4;$('#acts').hidden=true;say(S.hatch.before,()=>{cheer=[0,0];ask(true);hint('點一點兩顆蛋，幫他們加油')})}
-function babyIdle(){const b=S.babies,n=[b.blue.name,b.orange.name].filter(Boolean);$('#acts').hidden=true;$('#ttl').textContent='歡迎來到堡壘';hint(n.length===2?`${n[0]}和${n[1]}正在看你，點點看他們`:'兩個小傢伙正在看你，點點看他們');pick([['再看一次破殼',()=>{LS.set('born',0);DM?DM.restart():location.reload()}],['大家的祝福',openWall],['寫小卡片',openWrite]].filter(x=>S.cardsOpen||x[0]!=='寫小卡片'))}
-function tapBaby(i){if(talking)return;SOUND.fx('chirp',i);if(note(i)&&free()){duet();return}anim(i,'jump');face(i,3);setTimeout(()=>face(i,1),900);spark(eggs[i].cx,eggs[i].cy,EG[i],16)}
+function babyIdle(){const b=S.babies,n=[b.blue.name,b.orange.name].filter(Boolean);$('#acts').hidden=true;$('#ttl').textContent='歡迎來到堡壘';hint(n.length===2?`${n[0]}和${n[1]}正在看你，點點看吧`:'兩個小傢伙正在看你，點點看吧');pick([['再看一次破殼',()=>{LS.set('born',0);DM?DM.restart():location.reload()}],['大家的祝福',openWall],['寫小卡片',openWrite]].filter(x=>S.cardsOpen||x[0]!=='寫小卡片'))}
+function tapBaby(i){if(talking)return;SOUND.fx('chirp',i);if(note(i)&&free()){duet();return}const l=(S.babies[EG[i]]||{}).lines||[];if(l.length){const b=eggs[i];b.ln=((b.ln??-1)+1)%l.length;hint(l[b.ln],S.babies[EG[i]].name||S.babies[EG[i]].title||'')}anim(i,'jump');face(i,3);setTimeout(()=>face(i,1),900);spark(eggs[i].cx,eggs[i].cy,EG[i],16)}
 
 /* ===== 小彩蛋 ===== */
 let SEC={"moon":[["","一顆流星從窗外劃過去"],["n","「快，許願！」"],["r","「妳許了什麼？」"],["n","「說出來就不靈了」"],["","她一直盯著兩顆蛋看，其實很好猜"]],"dragon":[["","圓滾滾的小龍從壁爐上面探出頭來"],["","他以為自己躲得很好"],["n","「他一整天都在上面，說是在站崗」"]],"fire":[["","爐火忽然變成了紫色"],["n","「哇，是凜夜的顏色！」"],["r","「……誰一直在戳壁爐」"]],"cloak":[["","披風的口袋裡，掉出了一張皺皺的紙"],["","上面寫著：草莓、奶油、小被子兩條"],["r","「那是委託」"],["n","「委託人是誰？」"],["r","「……」"]],"stone":[["","黑曜石叮叮咚咚地唱起歌來了"],["","兩顆蛋跟著亮了一下，又亮了一下"],["n","「原來你們喜歡這個！」"]],"duet":[["","藍、橘、藍、橘，兩顆蛋用同一個節拍回答了你"],["n","「他們在跟你玩！」"],["r","「比我的咒術課還認真」"]],"night":[["r","「這麼晚了，還不睡？」"],["n","「你還說別人，你自己也沒睡」"],["","凜夜把爐火撥小了一點，又多拿了一條毯子過來"]],"week":[["","你一推開門，兩顆蛋就同時亮了一下"],["n","「他們認得你的腳步聲了」"],["r","「嗯，每次都這樣」"]],"all":[["n","「你把堡壘的小秘密全部找到了！」"],["r","「……比我還會找東西」"],["","圓滾滾的小龍決定把你當成自己人，以後都光明正大地坐在壁爐上面"]]};
