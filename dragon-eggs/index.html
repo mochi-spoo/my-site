@@ -42,8 +42,9 @@ button,input,textarea{font:inherit;color:inherit;border-radius:0}button{cursor:p
 .baby{position:absolute;pointer-events:none;background-size:400% 100%;background-repeat:no-repeat}
 /* 上方 */
 #top{position:absolute;left:50%;top:0;width:var(--sw);transform:translateX(-50%);padding:max(10px,env(safe-area-inset-top)) 14px 0;display:flex;justify-content:space-between;gap:10px;align-items:flex-start;z-index:3;pointer-events:none;text-shadow:2px 0 var(--dk),-2px 0 var(--dk),0 2px var(--dk),0 -2px var(--dk),2px 2px var(--dk),-2px 2px var(--dk)}
-#top>*{pointer-events:auto}#top h1{font:400 24px/1.3 Cubic11,"Noto Sans TC",sans-serif;margin:0}#top p{margin:0;font-size:16px;line-height:1.5;color:#efe0f5}
-#home{flex:none;display:flex;align-items:center;min-height:44px;margin-top:-6px;color:#efe0f5;font-size:16px;text-decoration:none}
+#top>*{pointer-events:auto}#top h1{font:400 24px/1.3 Cubic11,"Noto Sans TC",sans-serif;margin:0}#top p{white-space:nowrap;margin:0;font-size:16px;line-height:1.5;color:#efe0f5}
+#rt{flex:none;display:flex;align-items:center;gap:4px;margin-top:-6px}#snd{width:44px;height:44px;border:0;background:none;padding:8px}#snd canvas{display:block;width:28px;height:28px;image-rendering:pixelated}
+#home{flex:none;display:flex;align-items:center;min-height:44px;color:#efe0f5;font-size:16px;text-decoration:none}
 /* 牆上的卡片 */
 #line{position:absolute;left:43%;top:11.5%;width:51%;height:15%;border:0;background:none;padding:0;z-index:2}
 #line svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
@@ -105,7 +106,7 @@ fieldset{border:0;margin:0 0 16px;padding:0 4px}legend{display:block;padding:0;m
 <div id="ring" aria-hidden="true"><i id="arc"></i></div>
   <div id="flash"></div>
 </div></div>
-<header id="top"><div><h1 id="ttl">今天也來看看蛋</h1><p id="seen">正在推開房間的門…</p></div><a id="home" href="/">← 回堡壘</a></header>
+<header id="top"><div><h1 id="ttl">今天也來看看蛋</h1><p id="seen">正在推開房間的門…</p></div><span id="rt"><button id="snd"></button><a id="home" href="/">← 回堡壘</a></span></header>
 <div id="toast" role="status"></div>
 <div id="ui">
   <button id="again" hidden>↻ 再看一次</button>
@@ -176,11 +177,81 @@ function frame(n){requestAnimationFrame(frame);const dt=Math.min(.05,(n-pt)/1000
   if(S&&!S.hatched)eggs.forEach((e,i)=>{const st=S.stage,sp=i?1.9:1.05,base=[0,.7,.85,1,1][st];e.beat=Math.max(0,e.beat-dt*2.4);e.lit=Math.max(0,e.lit-dt*.45);
     const g=RM?base:base*(.55+.45*Math.sin(T*sp+i));e.glw.style.opacity=Math.round(Math.min(1,g+e.beat*.8+e.lit)*5)/5;e.cra.style.opacity=st>=4?(RM||Math.sin(T*sp*1.4+i*2)>-.5?1:.8):0})}
 
+/*SND*/
+/* ===== 聲音：全部用程式即時合成，沒有音檔 =====
+   想調大小聲改 VOL：music 音樂、amb 爐火與風雪、sfx 音效、voice 對話打字聲 */
+const VOL={music:.55,amb:.50,sfx:.95,voice:.30};
+function makeSound(C){
+  const out=C.createDynamicsCompressor();out.threshold.value=-14;out.ratio.value=4;out.connect(C.destination);
+  const bus=v=>{const g=C.createGain();g.gain.value=v;g.connect(out);return g},M=bus(VOL.music),A=bus(VOL.amb),F=bus(VOL.sfx),V=bus(VOL.voice);
+  /* 音樂加一點回音，聽起來像在石頭房間裡 */
+  const dl=C.createDelay(1),fb=C.createGain(),wet=C.createGain(),lp=C.createBiquadFilter();dl.delayTime.value=.31;fb.gain.value=.32;wet.gain.value=.28;lp.type='lowpass';lp.frequency.value=2200;dl.connect(lp).connect(fb).connect(dl);lp.connect(wet).connect(M);
+  const nb=C.createBuffer(1,C.sampleRate*3,C.sampleRate),nd=nb.getChannelData(0);let br=0;for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+  const hz=n=>440*2**((n-69)/12);
+  function tone(to,type,f,t,d,v,o={}){const x=C.createOscillator(),g=C.createGain();x.type=type;x.frequency.setValueAtTime(f,t);if(o.to)x.frequency.exponentialRampToValueAtTime(o.to,t+(o.gl||d));
+    const a=o.a||.006;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0008,t+Math.max(d,a+.02));x.connect(g).connect(to);if(o.echo)g.connect(dl);x.start(t);x.stop(t+Math.max(d,a+.02)+.03);return g}
+  function noise(to,t,d,v,o={}){const x=C.createBufferSource(),g=C.createGain(),f=C.createBiquadFilter();x.buffer=nb;x.loop=true;f.type=o.type||'bandpass';f.Q.value=o.q||1;f.frequency.setValueAtTime(o.f||1000,t);if(o.to)f.frequency.exponentialRampToValueAtTime(o.to,t+d);
+    const a=o.a||.004;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0008,t+Math.max(d,a+.01));x.connect(f).connect(g).connect(to);x.start(t,Math.random()*2);x.stop(t+Math.max(d,a+.01)+.03);return g}
+  const now=()=>C.currentTime+.01;
+
+  /* ----- 搖籃曲：三拍子，F 大調，16 小節 ----- */
+  const CH=[[41,57,60,65],[38,57,62,65],[46,58,62,65],[36,55,60,64],[41,57,60,65],[45,57,60,64],[46,58,62,65],[36,55,58,64],[38,57,62,65],[45,57,60,64],[46,58,62,65],[41,57,60,65],[43,55,58,62],[36,55,60,64],[41,57,60,65],[41,57,60,65]];
+  const ME=[[72,4,69,2],[74,4,69,2],[70,2,72,2,74,2],[72,6],[69,4,72,2],[76,4,72,2],[74,2,72,2,70,2],[67,6],[77,4,74,2],[76,4,72,2],[74,3,72,1,70,2],[69,6],[70,2,69,2,67,2],[76,4,74,2],[69,2,67,2,65,2],[65,6]];
+  let bar=0,nt=0,mood=0;
+  function playBar(t,n){const e=60/(mood>4?104:74+mood*3)/2,i=n%16,part=Math.floor(n/16)%3,c=CH[i];
+    tone(M,'triangle',hz(c[0]),t,e*5.2,.30,{a:.02});
+    [1,2,3,2,3,2].forEach((k,j)=>tone(M,mood>4?'square':'sine',hz(c[k]+(part===2?12:0)),t+j*e,e*1.8,mood>4?.045:.11,{echo:1}));
+    if(part!==1){let u=0;const m=ME[i];for(let k=0;k<m.length;k+=2){tone(M,'triangle',hz(m[k]+(mood>4?12:0)),t+u*e,m[k+1]*e*1.15,.25,{a:.018,echo:1});if(part===2)tone(M,'sine',hz(m[k]+12),t+u*e,m[k+1]*e*.9,.05,{echo:1});u+=m[k+1]}}
+    else if(i%2===0){tone(M,'sine',hz(c[3]+12),t+e*2,e*4,.10,{echo:1});tone(M,'sine',hz(c[2]+12),t+e*4,e*4,.07,{echo:1})}
+    return e*6}
+  /* ----- 爐火和風雪 ----- */
+  function ambience(t0,len){const a=C.createBufferSource(),f=C.createBiquadFilter(),g=C.createGain();a.buffer=nb;a.loop=true;a.playbackRate.value=.5;f.type='lowpass';f.frequency.value=170;g.gain.value=.34;a.connect(f).connect(g).connect(A);a.start(t0);
+    const w=C.createBufferSource(),h=C.createBiquadFilter(),q=C.createGain(),l=C.createOscillator(),lg=C.createGain();w.buffer=nb;w.loop=true;w.playbackRate.value=.8;h.type='bandpass';h.frequency.value=520;h.Q.value=3.5;q.gain.value=.05;l.frequency.value=.07;lg.gain.value=.035;l.connect(lg).connect(q.gain);w.connect(h).connect(q).connect(A);w.start(t0,1);l.start(t0);return [a,w,l]}
+  function crackle(t){const n=1+Math.floor(Math.random()*4);for(let i=0;i<n;i++)noise(A,t+Math.random()*.25,.02+Math.random()*.04,.10+Math.random()*.32,{f:1400+Math.random()*3600,q:1.5})}
+
+  /* ----- 音效 ----- */
+  const fx={
+    tap(){tone(F,'square',520,now(),.05,.09);tone(F,'square',780,now()+.035,.06,.08)},
+    page(){noise(F,now(),.18,.40,{f:1800,to:5200,q:.8,a:.03})},
+    stroke(i,p){const s=i?[60,64,67,72,76]:[72,76,79,84,88],n=s[Math.min(4,Math.floor(p*5))];tone(F,i?'triangle':'sine',hz(n),now(),.18,.22)},
+    happy(i){const t=now();(i?[67,72,76,79]:[79,84,88,91]).forEach((n,k)=>tone(F,i?'triangle':'sine',hz(n),t+k*.075,.32,.20))},
+    sad(i){const t=now(),f=i?430:760;[0,.17].forEach((d,k)=>tone(F,'triangle',f*(1-k*.12),t+d,.17,.20,{to:f*(.62-k*.08)}));noise(F,t,.5,.10,{type:'highpass',f:3500,a:.02})},
+    ice(d){const t=now(),g=noise(F,t,d,.17,{f:2600,to:7200,q:.9,a:.25});for(let k=0;k<7;k++)tone(F,'sine',hz(88+[0,3,7,10,12][k%5]),t+.15+k*d/8,.22,.035);return g},
+    fire(d){const t=now(),g=noise(F,t,d,.42,{type:'lowpass',f:260,to:1100,a:.3});for(let k=0;k<9;k++)noise(F,t+.1+Math.random()*d*.85,.03,.16,{f:1500+Math.random()*2500,q:2});return g},
+    knock(i,v=1){const t=now();(i?[0,.12,.24]:[0,.2]).forEach(d=>{tone(F,'sine',i?250:330,t+d,.07,.26*v,{to:i?130:180});noise(F,t+d,.02,.12*v,{f:1800})})},
+    roll(v=1){const t=now();noise(F,t,.35,.34*v,{f:420,to:750,q:1.4,a:.08})},
+    card(){const t=now();noise(F,t,.12,.2,{f:2600,to:5200});[76,81,88].forEach((n,k)=>tone(F,'triangle',hz(n),t+.12+k*.09,.35,.16))},
+    done(){const t=now();[72,76,79,84,79,84].forEach((n,k)=>tone(F,'triangle',hz(n),t+k*.12,.4,.17))},
+    crack(p){const t=now();for(let k=0;k<2+p*5;k++)noise(F,t+Math.random()*.10,.025,.22+.2*p,{f:1700+Math.random()*3500,q:1.2});tone(F,'square',170,t,.05,.08,{to:80})},
+    burst(){const t=now();noise(F,t,1.1,.34,{type:'highpass',f:900,to:6000});for(let k=0;k<14;k++)tone(F,'sine',hz(72+[0,4,7,12][k%4]+12*Math.floor(k/4)%36),t+k*.05,.5,.09)},
+    born(){const t=now();[[65,0],[69,.15],[72,.3],[77,.45],[72,.65],[77,.8],[81,.95]].forEach(([n,d])=>{tone(F,'square',hz(n),t+d,.3,.07);tone(F,'triangle',hz(n-12),t+d,.35,.18)})},
+    chirp(i){const t=now(),f=i?880:1250;tone(F,'triangle',f,t,.1,.2,{to:f*1.5});tone(F,'triangle',f*1.15,t+.12,.14,.2,{to:f*1.75})},
+    heart(i,st){const t=now(),f=i?92:66,v=.36+.05*st;[[0,1],[i?.15:.24,.7]].forEach(([d,k])=>{tone(F,'sine',f*1.8,t+d,.22,v*k,{to:f,gl:.07,a:.01});tone(F,'triangle',f*3,t+d,.08,v*k*.75,{to:f*1.9})})},
+    voice(w){const f=w==='n'?620:w==='r'?210:w?430:0;if(f)tone(V,'square',f*(1+(Math.random()-.5)*.12),now(),.045,.5);else tone(V,'sine',900,now(),.02,.22)}
+  };
+  return {C,M,A,F,V,fx,playBar,ambience,crackle,set mood(m){mood=m},get mood(){return mood},next(until){if(nt<C.currentTime)nt=C.currentTime+.08;while(nt<until)nt+=playBar(nt,bar++)},reset(){nt=0;bar=0}};
+}
+/*END*/
+/* 0 音樂和音效、1 只有音效、2 靜音；選過會記住 */
+const SOUND=(()=>{let X=null,mode=[0,1,2].includes(LS.get('snd',0))?LS.get('snd',0):0,amb=null,tk=0,cr=0;
+  const run=()=>{if(!X||document.hidden)return;if(mode===0){X.next(X.C.currentTime+.9);if(X.C.currentTime>cr){X.crackle(X.C.currentTime+.05);cr=X.C.currentTime+.25+Math.random()*1.7}}};
+  const apply=()=>{if(!X)return;const t=X.C.currentTime,on=(g,v)=>{g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(v,t,.12)};on(X.M,mode===0?VOL.music:0);on(X.A,mode===0?VOL.amb:0);on(X.F,mode<2?VOL.sfx:0);on(X.V,mode<2?VOL.voice:0)};
+  function unlock(){if(mode===2)return;try{if(!X){const K=self.AudioContext||self.webkitAudioContext;if(!K)return;try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
+      X=makeSound(new K());X.mood=S?S.hatched?5:S.stage:0;X.M.gain.value=0;X.A.gain.value=0;amb=X.ambience(X.C.currentTime);apply();tk=setInterval(run,250);run()}
+    if(X.C.state!=='running')X.C.resume().then(run).catch(()=>{})}catch(e){X=null}}
+  /* 瀏覽器規定要先碰過畫面才能發出聲音 */
+  for(const e of['pointerup','touchend','click','keydown'])addEventListener(e,unlock,{capture:true,passive:true});
+  document.addEventListener('visibilitychange',()=>{if(!X)return;if(document.hidden)X.C.suspend().catch(()=>{});else if(mode<2){X.reset();X.C.resume().catch(()=>{})}});
+  return {fx(n,...a){if(!X||mode===2||document.hidden||X.C.state!=='running')return null;try{return X.fx[n](...a)}catch(e){return null}},
+    stop(g){if(g&&X){const t=X.C.currentTime;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,.05)}},
+    mood(m){if(X)X.mood=m},duck(on){if(X&&mode===0){const t=X.C.currentTime;for(const [g,v] of[[X.M,VOL.music],[X.A,VOL.amb]]){g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(on?v*.12:v,t,on?.15:.6)}}},
+    get mode(){return mode},cycle(){mode=(mode+1)%3;LS.set('snd',mode);if(X&&mode===0)X.reset();apply();if(mode<2){unlock();setTimeout(()=>this.fx('tap'),60)}return mode}}})();
+
 /* 對話框 */
 const box=$('#box'),txt=$('#txt'),who=$('#who');let Q=[],cb=null,tm=0,full='',talking=false;
 function say(l,then){Q=l.slice();cb=then||null;talking=true;again(0);box.classList.add('talk');clearPick();next()}
 function show(w,t){who.textContent=w==='n'?'諾雅':w==='r'?'凜夜':w;who.className=w==='n'||w==='r'?w:'';txt.className=w?'':'nar';full=t;clearInterval(tm);tm=0;if(RM){txt.textContent=t;return}
-  const a=[...t];let i=0;txt.textContent='';tm=setInterval(()=>{txt.textContent=a.slice(0,++i).join('');if(i>=a.length){clearInterval(tm);tm=0}},38)}
+  const a=[...t];let i=0;txt.textContent='';tm=setInterval(()=>{txt.textContent=a.slice(0,++i).join('');if(i%2&&/[^，、。！？「」…\s]/.test(a[i-1]))SOUND.fx('voice',w);if(i>=a.length){clearInterval(tm);tm=0}},38)}
 function next(){if(tm){clearInterval(tm);tm=0;txt.textContent=full;return}
   if(!Q.length){talking=false;box.classList.remove('talk');const c=cb;cb=null;if(c)c();return}const [w,t]=Q.shift();show(w,t)}
 const hint=(t,w='')=>{Q=[];cb=null;talking=false;box.classList.remove('talk');show(w,t)};
@@ -195,12 +266,16 @@ const PAL={k:'#2a1430',s:'#ffd2a8',d:'#e09a72',w:'#ffffff',b:'#7fd6ff',c:'#3f8fe
 const ICON={touch:['...k.k.k....','..ksksksk...','..ksksksksk.','..ksksksksk.','kkksksksksk.','ksksssssssk.','ksskssssssk.','.kssssssssk.','..ksssssssk.','..kssssssdk.','...kssssdk..','....kkkkk...'],
 listen:['...kkkkk....','..ksssssk...','.kssdddssk..','.ksdkkkdsk..','.ksdk.ksdk..','.ksdk.ksk...','.kssdksk....','..ksssdk....','...kssdk....','.k.kssk.....','.kssssk.....','..kkkk......'],
 breath:['....b....y..','.b..c..b.yo.','..b.c.b.yoo.','...bcb..yoro','bcccwbkyorro','...bcb.yorro','..b.c.byorro','.b..c..yoyro','....b..oyyyo','.......oywyo','........oyo.','............'],
+snd0:['.....kk..kk.','....kwk.kook','...kwwkkkokk','kkkwwwk.kok.','kwwwwwk.kok.','kwwwwwkkkok.','kwwwwwkooook','kwwwwwkooook','kkkwwwkkook.','...kwwk.kk..','....kwk.....','.....kk.....'],
+snd1:['.....kk.....','....kwk..b..','...kwwk...b.','kkkwwwk.b..b','kwwwwwk..b.b','kwwwwwk..b.b','kwwwwwk..b.b','kwwwwwk..b.b','kkkwwwk.b..b','...kwwk...b.','....kwk..b..','.....kk.....'],
+snd2:['.....kk.....','....kwk.....','...kwwk.....','kkkwwwk.r..r','kwwwwwk..rr.','kwwwwwk..rr.','kwwwwwk..rr.','kwwwwwk..rr.','kkkwwwk.r..r','...kwwk.....','....kwk.....','.....kk.....'],
 tale:['............','.kkkk..kkkk.','kmmmmkkmmmmk','kmddmkkmddmk','kmmmmkkmmmmk','kmddmkkmddmk','kmmmmkkmmmmk','kmddmkkmddmk','kmmmmkkmmmmk','kpkkkkkkkkpk','.kppppppppk.','..kkkkkkkk..']};
 const icon=k=>{const c=document.createElement('canvas');c.width=c.height=12;const g=c.getContext('2d');ICON[k].forEach((r,y)=>[...r].forEach((h,x)=>{if(PAL[h]){g.fillStyle=PAL[h];g.fillRect(x,y,1,1)}}));return c};
 const ACT=[['touch','摸摸'],['listen','聽一聽'],['breath','吹口氣'],['tale','說故事']];
 let INTRO=[],TALES=[],UI={title:'今天也來看看蛋',idle:'想陪他們做點什麼？',more:'還想陪他們做點什麼？',done:'今天的份都陪完了，明天再來看看吧'},S=null,mode='',opt=null,done=new Set(),P=null,busy=false,turn=new Set();
 $('#acts').innerHTML=ACT.map(([k,t])=>`<button data-k="${k}" aria-pressed="false"><span>${t}</span><span class="dots"><i class="b"></i><i class="o"></i></span></button>`).join('');
 for(const b of $('#acts').children)b.prepend(icon(b.dataset.k));
+const SN=['音樂和音效都開','只有音效','靜音'],paintSnd=()=>{const b=$('#snd');b.replaceChildren(icon('snd'+SOUND.mode));b.setAttribute('aria-label','聲音：'+SN[SOUND.mode]+'，點一下切換')};paintSnd();$('#snd').onclick=()=>{SOUND.cycle();paintSnd();toast(SN[SOUND.mode])};
 const paintActs=()=>{for(const b of $('#acts').children){const k=b.dataset.k;b.setAttribute('aria-pressed',mode===k);b.querySelector('.b').classList.toggle('on',done.has('blue-'+k));b.querySelector('.o').classList.toggle('on',done.has('orange-'+k));
   b.setAttribute('aria-label',ACT.find(a=>a[0]===k)[1]+(done.has('blue-'+k)?'，藍蛋今天做過了':'')+(done.has('orange-'+k)?'，橘蛋今天做過了':''))}};
 const ask=on=>eggs.forEach(e=>e.h.classList.toggle('ask',on));
@@ -215,21 +290,22 @@ function setMode(k){if(busy)return;if(mode===k)return idle();mode=k;opt=null;tur
   else{hint(HOW[k]);ask(true)}}
 function setBreath(o){opt=o;clearPick();turn.clear();hint(o==='ice'?'左手的冰準備好了，要吹哪一顆蛋？':'右手的火準備好了，要吹哪一顆蛋？');ask(true)}
 $('#acts').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.k)});
+addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&!b.classList.contains('hit')&&b.id!=='box'&&b.id!=='snd')SOUND.fx('tap')});
 let cool=0;const lastL={};function line(k,i){const l=[].concat(S.react&&S.react[k]?S.react[k][i]:(i?'橘蛋好像知道你來了':'藍蛋好像知道你來了')),id=k+i;let n=Math.floor(Math.random()*l.length);if(l.length>1&&l[n]===lastL[id])n=(n+1)%l.length;return lastL[id]=l[n]}
 async function finish(i,k){
   const egg=EG[i],key=k==='breath'?opt:k,e=eggs[i];busy=false;ask(false);e.lit=.9;if(k!=='breath')spark(e.cx,e.cy,egg,22);navigator.vibrate&&navigator.vibrate(18);
   if(k==='breath'){const fit=(opt==='ice')===(i===0); /* 冰配藍蛋、火配橘蛋是相合，反過來是相剋 */
-    if(fit){anim(i,'jump');spark(e.cx,e.cy-.06,'heart',7);spark(e.cx,e.cy,opt,26)}else{e.lit=0;e.el.style.setProperty('--d',i?1:-1);anim(i,'shy');spark(e.cx,e.cy-.04,'smoke',20)}}
-  else if(S.stage>=1)anim(i,S.stage>=3?'kn':S.stage===2&&i?'w2':'w1');
+    SOUND.fx(fit?'happy':'sad',i);if(fit){anim(i,'jump');spark(e.cx,e.cy-.06,'heart',7);spark(e.cx,e.cy,opt,26)}else{e.lit=0;e.el.style.setProperty('--d',i?1:-1);anim(i,'shy');spark(e.cx,e.cy-.04,'smoke',20)}}
+  else SOUND.fx('happy',i);
+  if(k!=='breath'&&S.stage>=1)anim(i,S.stage>=3?'kn':S.stage===2&&i?'w2':'w1');
   const first=!done.has(egg+'-'+k);done.add(egg+'-'+k);paintActs();const r=line(key,i);turn.add(i);cool=performance.now()+500;
   /* 選好的動作會留著，兩顆蛋都做過才結束，不用重選 */
   if(!mode||k==='tale'||turn.size>1)idle();else eggs.forEach((x,j)=>x.h.classList.toggle('ask',!turn.has(j)));
   const sp=/^(諾雅|凜夜|月影|雷藏|小龍|藍蛋|橘蛋)\s*[：:]\s*(.+)$/.exec(r);hint(sp?sp[2].replace(/^(?!「)(.*)$/,'「$1」'):r,sp?(sp[1]==='諾雅'?'n':sp[1]==='凜夜'?'r':sp[1]):'');
-  if(first&&!pv)try{const d=await call('/api/act',{vid,egg,act:k});S.total=d.total;if(d.counted)toast(done.size>=8?'今天的份都陪完了，明天再來吧':`大家一共陪了他們 ${d.total.toLocaleString()} 次`)}catch(er){}
+  if(first&&!pv)try{const d=await call('/api/act',{vid,egg,act:k});S.total=d.total;if(d.counted&&done.size>=8)SOUND.fx('done');if(d.counted)toast(done.size>=8?'今天的份都陪完了，明天再來吧':`大家一共陪了他們 ${d.total.toLocaleString()} 次`)}catch(er){}
 }
 /* 心跳聲 */
-let AC=null;const thump=(f,v,at)=>{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+at;o.frequency.setValueAtTime(f*1.7,t);o.frequency.exponentialRampToValueAtTime(f,t+.07);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.25)};
-function beat(i){eggs[i].beat=1;try{AC=AC||new (self.AudioContext||self.webkitAudioContext)();AC.resume();const f=i?92:66,v=.35+.12*(S.stage||0);thump(f,v,0);thump(f*.86,v*.7,i?.15:.24)}catch(e){}}
+function beat(i){eggs[i].beat=1;SOUND.fx('heart',i,S.stage||0)}
 const ring=(x,y,p)=>{const r=$('#ring');if(p==null){r.classList.remove('on');return}r.style.left=x*100+'%';r.style.top=y*100+'%';r.classList.add('on');$('#arc').style.width=p*100+'%'};
 const pos=e=>{const r=$('#stage').getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
 eggs.forEach((e,i)=>{const h=e.h;
@@ -237,19 +313,19 @@ eggs.forEach((e,i)=>{const h=e.h;
     if(talking||performance.now()<cool)return;
     const m=mode||'touch';if(m==='tale'){if(opt==null)return;tell(i);return}if(m==='breath'&&!opt)return;
     const [x,y]=pos(ev);try{h.setPointerCapture(ev.pointerId)}catch(_){}
-    P={i,m,x,y,p:0,t:performance.now(),nb:0,id:ev.pointerId};if(m!=='touch'){ask(false);ring(eggs[i].cx,eggs[i].b[1]-.02,0);loop()}else{P.p=.12;spark(x,y,EG[i],3)}};
+    P={i,m,x,y,p:0,t:performance.now(),nb:0,id:ev.pointerId};if(m==='breath')P.snd=SOUND.fx(opt,1.75);if(m==='listen')SOUND.duck(1);if(m!=='touch'){ask(false);ring(eggs[i].cx,eggs[i].b[1]-.02,0);loop()}else{P.p=.12;spark(x,y,EG[i],3)}};
   const loop=()=>{if(!P)return;const n=performance.now(),d=(n-P.t)/(P.m==='listen'?3600:1700);P.p=d;ring(eggs[P.i].cx,eggs[P.i].b[1]-.02,Math.min(1,d));
     if(P.m==='listen'){if(n>=P.nb){beat(P.i);P.nb=n+(P.i?620:1150)}}else{if(Math.random()<.4)spark(P.x+(Math.random()-.5)*.09,P.y+(Math.random()-.5)*.07,opt,1);eggs[P.i].lit=Math.max(eggs[P.i].lit,d*.5)}
-    if(d>=1){const q=P;P=null;ring();finish(q.i,q.m);return}requestAnimationFrame(loop)};
-  const move=ev=>{if(!P||P.i!==i||P.m!=='touch')return;const [x,y]=pos(ev),d=Math.hypot(x-P.x,(y-P.y)*1.5);P.x=x;P.y=y;P.p+=d*.85;if(d>.004)spark(x,y,EG[i],1);eggs[i].lit=Math.max(eggs[i].lit,Math.min(.6,P.p*.6));
+    if(d>=1){const q=P;P=null;ring();SOUND.duck(0);finish(q.i,q.m);return}requestAnimationFrame(loop)};
+  const move=ev=>{if(!P||P.i!==i||P.m!=='touch')return;const [x,y]=pos(ev),d=Math.hypot(x-P.x,(y-P.y)*1.5);P.x=x;P.y=y;{const o=Math.floor(P.p*5);P.p+=d*.85;if(Math.floor(P.p*5)>o&&P.p<1)SOUND.fx('stroke',i,P.p)}if(d>.004)spark(x,y,EG[i],1);eggs[i].lit=Math.max(eggs[i].lit,Math.min(.6,P.p*.6));
     if(P.p>=1){P=null;finish(i,'touch')}};
-  const end=()=>{if(!P||P.i!==i||P.auto)return;if(P.m!=='touch'&&performance.now()-P.t<400){P.auto=1;return}const m=P.m,far=P.p;P=null;ring();if(m==='touch'){if(mode||far>.45)hint('在蛋上來回多摸幾下，他會知道的')}else{ask(true);hint(m==='listen'?'再按久一點點，他的心跳很小聲':'再吹久一點點')}};
+  const end=()=>{if(!P||P.i!==i||P.auto)return;if(P.m!=='touch'&&performance.now()-P.t<400){P.auto=1;return}const m=P.m,far=P.p;SOUND.stop(P.snd);SOUND.duck(0);P=null;ring();if(m==='touch'){if(mode||far>.45)hint('在蛋上來回多摸幾下，他會知道的')}else{ask(true);hint(m==='listen'?'再按久一點點，他的心跳很小聲':'再吹久一點點')}};
   h.addEventListener('pointerdown',start);h.addEventListener('pointermove',move);h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end);h.addEventListener('contextmenu',ev=>ev.preventDefault());
   h.addEventListener('keydown',ev=>{if(ev.key!=='Enter'&&ev.key!==' '||ev.repeat)return;ev.preventDefault();if(!S)return;if(S.hatched)return tapBaby(i);if(cheer)return cheerUp(i);if(talking)return;const m=mode||'touch';if(m==='tale'){if(opt!=null)tell(i);return}if(m==='breath'&&!opt)return;if(m==='listen')beat(i);finish(i,m)});
 });
-function tell(i){busy=true;ask(false);const t=TALES[opt][1];say(t.map(x=>['',x]),()=>finish(i,'tale'))}
+function tell(i){busy=true;SOUND.fx('page');ask(false);const t=TALES[opt][1];say(t.map(x=>['',x]),()=>finish(i,'tale'))}
 /* 會動的階段，偶爾自己晃一下 */
-setInterval(()=>{if(!S||S.hatched||P||document.hidden||S.stage<2||cheer)return;const i=Math.random()<(S.stage>2?.6:.7)?1:0;if(Math.random()<.55)anim(i,S.stage>=3&&Math.random()<.6?'kn':i?'w2':'w1')},3800);
+setInterval(()=>{if(!S||S.hatched||P||document.hidden||S.stage<2||cheer)return;const i=Math.random()<(S.stage>2?.6:.7)?1:0;if(Math.random()<.55){const kn=S.stage>=3&&Math.random()<.6;anim(i,kn?'kn':i?'w2':'w1');SOUND.fx(kn?'knock':'roll',...(kn?[i,.45]:[.5]))}},3800);
 
 /* 破殼 */
 let cheer=null;
@@ -261,12 +337,12 @@ function born(){[0,1].forEach(i=>{const e=eggs[i],k=S.babies[EG[i]]||{},el=e.el,
     Object.assign(d.style,{left:(b[0]+b[2]/2-w/2)*100+'%',width:w*100+'%',top:(b[1]+b[3]-h)*100+'%',height:h*100+'%',backgroundImage:`url("${CSS.escape?encodeURI(k.img):k.img}")`,backgroundSize:n*100+'% 100%'});el.innerHTML='';el.appendChild(d);e.bb=d;face(i,1)};im.src=k.img}
   e.h.setAttribute('aria-label',k.name||NAME[i]+'的寶寶')})}
 setInterval(()=>{if(!S||!S.hatched||document.hidden)return;const i=Math.random()<.5?0:1;if(eggs[i].bb){face(i,2);setTimeout(()=>face(i,1),180)}else if(Math.random()<.4)anim(i,'jump')},2600);
-function cheerUp(i){if(talking)return;if(cheer[i]>=6)return;cheer[i]++;anim(i,'kn');spark(eggs[i].cx,eggs[i].cy+.03,EG[i],10);eggs[i].crb.style.opacity=cheer[i]/6;eggs[i].cra.style.opacity=1;eggs[i].glw.style.opacity=.4+cheer[i]/10;
+function cheerUp(i){if(talking)return;if(cheer[i]>=6)return;cheer[i]++;SOUND.fx('crack',cheer[i]/6);anim(i,'kn');spark(eggs[i].cx,eggs[i].cy+.03,EG[i],10);eggs[i].crb.style.opacity=cheer[i]/6;eggs[i].cra.style.opacity=1;eggs[i].glw.style.opacity=.4+cheer[i]/10;
   if(cheer[i]===6)hint(cheer[1-i]>=6?'……':`${NAME[i]}差一點點就出來了，也幫${NAME[1-i]}加油`);
-  if(cheer[0]>=6&&cheer[1]>=6){ask(false);cheer=null;setTimeout(()=>{$('#flash').classList.add('on');setTimeout(()=>{born();S.hatched=true;[0,1].forEach(j=>spark(eggs[j].cx,eggs[j].cy,'gold',50));$('#flash').classList.remove('on');if(!pv&&!DM)LS.set('born',1);const l=S.hatch.after.slice();if(S.babies.text)l.push(...S.babies.text.split(/\n+/).filter(Boolean).map(x=>['',x]));say(l,idle)},RM?50:650)},500)}}
+  if(cheer[0]>=6&&cheer[1]>=6){ask(false);cheer=null;setTimeout(()=>{SOUND.fx('burst');$('#flash').classList.add('on');setTimeout(()=>{born();S.hatched=true;[0,1].forEach(j=>spark(eggs[j].cx,eggs[j].cy,'gold',50));$('#flash').classList.remove('on');SOUND.mood(5);SOUND.fx('born');if(!pv&&!DM)LS.set('born',1);const l=S.hatch.after.slice();if(S.babies.text)l.push(...S.babies.text.split(/\n+/).filter(Boolean).map(x=>['',x]));say(l,idle)},RM?50:650)},500)}}
 function hatchShow(){S.hatched=false;S.stage=4;$('#acts').hidden=true;say(S.hatch.before,()=>{cheer=[0,0];ask(true);hint('點一點兩顆蛋，幫他們加油')})}
 function babyIdle(){const b=S.babies,n=[b.blue.name,b.orange.name].filter(Boolean);$('#acts').hidden=true;$('#ttl').textContent='歡迎來到堡壘';hint(n.length===2?`${n[0]}和${n[1]}正在看你，點點看他們`:'兩個小傢伙正在看你，點點看他們');pick([['再看一次破殼',()=>{LS.set('born',0);DM?DM.restart():location.reload()}],['大家的祝福',openWall],['寫小卡片',openWrite]].filter(x=>S.cardsOpen||x[0]!=='寫小卡片'))}
-function tapBaby(i){if(talking)return;anim(i,'jump');face(i,3);setTimeout(()=>face(i,1),900);spark(eggs[i].cx,eggs[i].cy,EG[i],16)}
+function tapBaby(i){if(talking)return;SOUND.fx('chirp',i);anim(i,'jump');face(i,3);setTimeout(()=>face(i,1),900);spark(eggs[i].cx,eggs[i].cy,EG[i],16)}
 
 /* 小卡片 */
 const CT={blue:'給藍蛋',orange:'給橘蛋',both:'給兩顆蛋'},ST=['snow','ember','night','leaf'];
@@ -288,13 +364,13 @@ function openWrite(){if(S&&!S.cardsOpen){toast('現在先不收小卡片囉');re
   if(self.turnstile)return go();const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.onload=go;s.onerror=()=>{s.remove();$('#ts').textContent='驗證元件載入失敗，請檢查網路後重新整理'};document.head.appendChild(s)}
 F.addEventListener('submit',async e=>{e.preventDefault();const f=F.elements,er=$('#err'),b=$('#sendB'),body=f.body.value.trim();er.textContent='';if(!body){er.textContent='卡片上還沒寫字喔';f.body.focus();return}if(!DM&&!(W&&W.k)){er.textContent='請等上面的驗證完成再送出';return}
   b.disabled=true;b.textContent='正在掛上去…';const c={egg:f.egg.value,style:f.style.value,name:f.name.value.trim(),body};
-  try{const d=await call('/api/card',{...c,vid,token:W&&W.k,website:f.website.value});LS.set('mine',[{...c,id:d.id,t:Date.now()}].concat(mine()).slice(0,20));f.body.value='';upd();close($('#sWrite'));spark(.7,.24,'gold',24);say([['','你把卡片交給了諾雅'],['n','「我會念給他們聽的」']],idle)}catch(x){er.textContent=x.message}
+  try{const d=await call('/api/card',{...c,vid,token:W&&W.k,website:f.website.value});LS.set('mine',[{...c,id:d.id,t:Date.now()}].concat(mine()).slice(0,20));f.body.value='';upd();close($('#sWrite'));SOUND.fx('card');spark(.7,.24,'gold',24);say([['','你把卡片交給了諾雅'],['n','「我會念給他們聽的」']],idle)}catch(x){er.textContent=x.message}
   b.disabled=false;b.textContent='把卡片掛上去';if(W&&self.turnstile){W.k='';try{turnstile.reset(W.id)}catch(_){}}});
 
 /* 開門 */
 async function boot(){
   try{S=await call('/api/hello',{vid,pv})}catch(e){S=null;$('#seen').textContent='';hint(e.message);pick([['再試一次',()=>{clearPick();boot()}]]);return}
-  INTRO=S.intro||INTRO;TALES=S.tales||TALES;UI={...UI,...S.ui};if(!S.hatched)$('#ttl').textContent=UI.title;done=new Set(S.done||[]);paintActs();$('#seen').textContent=S.visitors>1?`今天有 ${S.visitors.toLocaleString()} 個人來看過他們`:'你是今天第一個來看他們的人';$('#write').hidden=!S.cardsOpen;
+  INTRO=S.intro||INTRO;TALES=S.tales||TALES;UI={...UI,...S.ui};if(!S.hatched)$('#ttl').textContent=UI.title;SOUND.mood(S.hatched&&LS.get('born',0)?5:Math.min(4,S.stage));done=new Set(S.done||[]);paintActs();$('#seen').textContent=S.visitors>1?`今天有 ${S.visitors.toLocaleString()} 個人來看過他們`:'你是今天第一個來看他們的人';$('#write').hidden=!S.cardsOpen;
   getCards(0).catch(()=>paintLine());
   if(S.hatched){if(LS.get('born',0)&&!pv&&!DM){born();idle()}else hatchShow();return}
   if(!LS.get('met',0)){LS.set('met',1);LS.set('day',today());say(INTRO.concat(S.skit),idle)}
