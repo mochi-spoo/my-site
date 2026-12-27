@@ -43,6 +43,14 @@ button,input,textarea{font:inherit;color:inherit;border-radius:0}button{cursor:p
 #flame.pu{filter:hue-rotate(248deg) saturate(1.15) brightness(1.05)}#glow.pu{background:radial-gradient(circle at 77% 52%,rgba(170,90,255,.40),transparent 44%)}
 #drg{position:absolute;left:74.5%;top:20.05%;width:18.4%;height:8.6%;overflow:hidden;pointer-events:none;z-index:2}#drg canvas{position:absolute;left:0;top:0;width:100%;height:100%;image-rendering:pixelated;transform:translateY(100%)}
 #drg.up canvas{transform:none;transition:transform .5s steps(6)}#drg.half canvas{transform:translateY(45%);transition:transform .4s steps(4)}
+/* 房門：推開的那一下，瀏覽器才允許播放聲音 */
+#door{position:absolute;left:50%;top:0;bottom:0;width:var(--sw);transform:translateX(-50%);overflow:hidden;z-index:12}
+#door canvas{position:absolute;top:0;width:50%;height:100%;image-rendering:pixelated;transition:transform .95s steps(12)}#dl{left:0}#dr{right:0}
+#door.open #dl{transform:translateX(-100%)}#door.open #dr{transform:translateX(100%)}#door.open #dt{opacity:0;pointer-events:none}
+#dt{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:20px;text-align:center;transition:opacity .15s}
+#dt h2{font:400 clamp(26px,7.6vw,32px)/1.35 Cubic11,"Noto Sans TC",sans-serif;margin:0;text-shadow:3px 0 var(--dk),-3px 0 var(--dk),0 3px var(--dk),0 -3px var(--dk),3px 3px var(--dk),-3px 3px var(--dk)}
+#dt p{margin:-10px 0 0;background:var(--dk);padding:3px 12px;font-size:18px}
+#enter{min-width:180px;min-height:56px;font-size:24px}#dsnd{font-size:16px;padding:4px 14px}
 /* 上方 */
 #top{position:absolute;left:50%;top:0;width:var(--sw);transform:translateX(-50%);padding:max(10px,env(safe-area-inset-top)) 14px 0;display:flex;justify-content:space-between;gap:10px;align-items:flex-start;z-index:3;pointer-events:none;text-shadow:2px 0 var(--dk),-2px 0 var(--dk),0 2px var(--dk),0 -2px var(--dk),2px 2px var(--dk),-2px 2px var(--dk)}
 #top>*{pointer-events:auto}#top h1{font:400 24px/1.3 Cubic11,"Noto Sans TC",sans-serif;margin:0}#top p{white-space:nowrap;margin:0;font-size:16px;line-height:1.5;color:#efe0f5}
@@ -94,7 +102,7 @@ fieldset{border:0;margin:0 0 16px;padding:0 4px}legend{display:block;padding:0;m
 .card .to{display:flex;align-items:center;gap:5px;font-size:16px;opacity:.95}.card .to i{width:10px;height:12px;border:2px solid var(--dk)}.i-blue{background:#4f9be8}.i-orange{background:#f4701f}.card.wait{border-style:dashed;border-color:var(--gold)}
 .empty{color:var(--mute);padding:26px 0;text-align:center}
 @media(max-height:700px){body{font-size:18px}#box{min-height:78px;padding:11px 12px 7px}#txt{min-height:54px}#acts button{min-height:62px;padding:4px 0}#acts canvas{width:24px;height:24px}#ui{gap:12px;padding-bottom:max(10px,env(safe-area-inset-bottom))}}
-@media(orientation:landscape) and (max-height:560px){:root{--sw:min(50vw,calc(100dvh*.86))}#app{--st:var(--sw)}#view{left:0;transform:none}#top{left:0;transform:none}#ui{left:auto;right:0;transform:none;width:calc(100vw - var(--sw));bottom:6px}#toast{left:calc(var(--sw)/2)}}
+@media(orientation:landscape) and (max-height:560px){:root{--sw:min(50vw,calc(100dvh*.86))}#app{--st:var(--sw)}#view{left:0;transform:none}#top{left:0;transform:none}#ui{left:auto;right:0;transform:none;width:calc(100vw - var(--sw));bottom:6px}#toast{left:calc(var(--sw)/2)}#door{left:0;width:100%;transform:none}#dt{gap:10px}#dt p{margin:0}#enter{min-height:44px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <div id="app">
@@ -112,6 +120,7 @@ fieldset{border:0;margin:0 0 16px;padding:0 4px}legend{display:block;padding:0;m
 </div></div>
 <header id="top"><div><h1 id="ttl">今天也來看看蛋</h1><p id="seen">正在推開房間的門…</p></div><span id="rt"><button id="snd"></button><a id="home" href="/">← 回堡壘</a></span></header>
 <div id="toast" role="status"></div>
+<div id="door"><canvas id="dl"></canvas><canvas id="dr"></canvas><div id="dt"><h2>今天也來看看蛋</h2><p>門縫裡透出暖暖的光</p><button class="btn m" id="enter">推開門</button><button class="btn" id="dsnd"></button></div></div>
 <div id="ui">
   <button id="again" hidden>↻ 再看一次</button>
   <button id="box" aria-live="polite"><span id="who"></span><span id="txt"></span><span id="tap" aria-hidden="true">▼</span></button>
@@ -238,6 +247,7 @@ function makeSound(C){
     rustle(){noise(F,now(),.14,.22,{f:900,to:2200,q:.8,a:.03})},
     squeak(){const t=now();tone(F,'triangle',900,t,.09,.22,{to:1500});tone(F,'triangle',1300,t+.1,.12,.2,{to:1050})},
     duet(){const t=now();[[0,76],[1,69],[0,79],[1,72],[0,81],[1,76],[0,84],[1,77]].forEach(([w,n],k)=>tone(F,w?'triangle':'sine',hz(n),t+k*.2,.34,.2))},
+    door(){const t=now();[0,.16,.30,.47].forEach((d,k)=>tone(F,'sawtooth',118+k*17,t+d,.15,.05,{to:150+k*20,a:.03}));noise(F,t,.8,.16,{type:'lowpass',f:240,to:520,a:.2});tone(F,'sine',95,t+.86,.2,.32,{to:52})},
     voice(w){const f=w==='n'?620:w==='r'?210:w?430:0;if(f)tone(V,'square',f*(1+(Math.random()-.5)*.12),now(),.045,.5);else tone(V,'sine',900,now(),.02,.22)}
   };
   return {C,M,A,F,V,fx,playBar,ambience,crackle,set mood(m){mood=m},get mood(){return mood},next(until){if(nt<C.currentTime)nt=C.currentTime+.08;while(nt<until)nt+=playBar(nt,bar++)},reset(){nt=0;bar=0}};
@@ -287,6 +297,7 @@ let INTRO=[],TALES=[],UI={title:'今天也來看看蛋',idle:'想陪他們做點
 $('#acts').innerHTML=ACT.map(([k,t])=>`<button data-k="${k}" aria-pressed="false"><span>${t}</span><span class="dots"><i class="b"></i><i class="o"></i></span></button>`).join('');
 for(const b of $('#acts').children)b.prepend(icon(b.dataset.k));
 const SN=['音樂和音效都開','只有音效','靜音'],paintSnd=()=>{const b=$('#snd');b.replaceChildren(icon('snd'+SOUND.mode));b.setAttribute('aria-label','聲音：'+SN[SOUND.mode]+'，點一下切換')};paintSnd();$('#snd').onclick=()=>{SOUND.cycle();paintSnd();toast(SN[SOUND.mode])};
+const paintD=()=>{$('#dsnd').textContent='聲音：'+['開','只有音效','關'][SOUND.mode]};paintD();$('#dsnd').onclick=()=>{SOUND.cycle();paintD();paintSnd()};
 const paintActs=()=>{for(const b of $('#acts').children){const k=b.dataset.k;b.setAttribute('aria-pressed',mode===k);b.querySelector('.b').classList.toggle('on',done.has('blue-'+k));b.querySelector('.o').classList.toggle('on',done.has('orange-'+k));
   b.setAttribute('aria-label',ACT.find(a=>a[0]===k)[1]+(done.has('blue-'+k)?'，藍蛋今天做過了':'')+(done.has('orange-'+k)?'，橘蛋今天做過了':''))}};
 const ask=on=>eggs.forEach(e=>e.h.classList.toggle('ask',on));
@@ -295,13 +306,13 @@ function pick(l){const p=$('#pick');p.innerHTML='';for(const [t,f] of l){const b
 function idle(){mode='';opt=null;ask(false);clearPick();paintActs();again(1);clearTimeout(auT);auT=setTimeout(auto,1500);if(S&&S.hatched)return babyIdle();
   hint(done.size>=8?UI.done:done.size?UI.more:UI.idle)}
 const HOW={touch:'用手指在蛋上輕輕來回摸一摸',listen:'要聽哪一顆蛋？點一下，把耳朵貼上去',tale:'要說給誰聽？點一下那顆蛋'};
-function setMode(k){if(busy)return;if(mode===k)return idle();mode=k;opt=null;turn.clear();again(0);ask(false);clearPick();paintActs();
+function setMode(k){if(busy)return;if(mode===k&&!(k==='breath'&&opt))return idle(); /* 吹口氣選過手之後，再按一次是換手 */mode=k;opt=null;turn.clear();again(0);ask(false);clearPick();paintActs();
   if(k==='breath'){hint('諾雅把手伸過來，左手是冰，右手是火，要借哪一邊？');pick([['冰的氣息',()=>setBreath('ice')],['火的氣息',()=>setBreath('fire')]])}
   else if(k==='tale'){hint('要說哪一個故事？');pick(TALES.map((t,i)=>[t[0],()=>{opt=i;clearPick();hint(HOW.tale);ask(true)}]).sort(()=>Math.random()-.5).slice(0,3))}
   else{hint(HOW[k]);ask(true)}}
 function setBreath(o){opt=o;clearPick();turn.clear();hint(o==='ice'?'左手的冰準備好了，要吹哪一顆蛋？':'右手的火準備好了，要吹哪一顆蛋？');ask(true)}
 $('#acts').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.k)});
-addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&!b.classList.contains('hit')&&b.id!=='box'&&b.id!=='snd')SOUND.fx('tap')});
+addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&!b.classList.contains('hit')&&!['box','snd','enter','dsnd'].includes(b.id))SOUND.fx('tap')});
 let cool=0;const lastL={};function line(k,i){const l=[].concat(S.react&&S.react[k]?S.react[k][i]:(i?'橘蛋好像知道你來了':'藍蛋好像知道你來了')),id=k+i;let n=Math.floor(Math.random()*l.length);if(l.length>1&&l[n]===lastL[id])n=(n+1)%l.length;return lastL[id]=l[n]}
 async function finish(i,k){
   const egg=EG[i],key=k==='breath'?opt:k,e=eggs[i];busy=false;ask(false);e.lit=.9;if(k!=='breath')spark(e.cx,e.cy,egg,22);navigator.vibrate&&navigator.vibrate(18);
@@ -417,14 +428,29 @@ F.addEventListener('submit',async e=>{e.preventDefault();const f=F.elements,er=$
   try{const d=await call('/api/card',{...c,vid,token:W&&W.k,website:f.website.value});LS.set('mine',[{...c,id:d.id,t:Date.now()}].concat(mine()).slice(0,20));f.body.value='';upd();close($('#sWrite'));SOUND.fx('card');spark(.7,.24,'gold',24);say([['','你把卡片交給了諾雅'],['n','「我會念給他們聽的」']],idle)}catch(x){er.textContent=x.message}
   b.disabled=false;b.textContent='把卡片掛上去';if(W&&self.turnstile){W.k='';try{turnstile.reset(W.id)}catch(_){}}});
 
+/* 房門的畫：直木板、鐵條、圓門環 */
+function paintDoor(){const r=$('#door').getBoundingClientRect(),cell=Math.min(r.width/76,6.5),w=Math.round(r.width/2/cell),o=w-38,h=Math.max(20,Math.round(r.height/cell));for(const [id,L] of[['#dl',1],['#dr',0]]){const c=$(id);c.width=w;c.height=h;const g=c.getContext('2d'),f=(x,y,a,b,k)=>{g.fillStyle=k;g.fillRect(L?x:w-x-a,y,a,b)};
+  const T=['#6b3a2a','#7c4530','#633425','#74402d'];for(let i=0;i*8<w;i++){f(i*8,0,8,h,T[i%4]);f(i*8+7,0,1,h,'#3a1d1c');f(i*8,0,1,h,'#8f5538');for(let y=(i*13)%17;y<h;y+=17+i%5*3)f(i*8+2,y,3,1,'#54291f')}
+  for(const y of[Math.round(h*.13),Math.round(h*.84)]){f(0,y-1,w-4,7,'#160d1e');f(0,y,w-5,5,'#4b4060');f(0,y,w-5,1,'#7d6f98');for(let x=w-8;x>0;x-=9){f(x,y+2,2,2,'#160d1e');f(x,y+2,1,1,'#b8aacd')}}
+  const m=Math.round(h*.74);f(29+o,m-1,7,3,'#160d1e');f(30+o,m,5,2,'#ffc65c');for(const [x,y,a,b] of[[29,m+3,2,5],[34,m+3,2,5],[30,m+8,5,2],[30,m+2,5,1]])f(x+o,y,a,b,'#e0a03c');
+  f(w-1,0,1,h,'#ffb45a');f(w-2,0,1,h,'#a85a2a')}}
+paintDoor();addEventListener('resize',()=>{if(!$('#door').hidden)paintDoor()});
+let inside;const entered=new Promise(r=>{inside=r});
+$('#enter').onclick=()=>{const d=$('#door');if(d.classList.contains('open'))return;d.classList.add('open');setTimeout(()=>SOUND.fx('door'),130);setTimeout(()=>{d.hidden=true;inside()},RM?60:1050)};
+for(const i of['#ui','#top','#view'])$(i).inert=true;entered.then(()=>{for(const i of['#ui','#top','#view'])$(i).inert=false});
+
 /* 開門 */
-async function boot(){
+let bootN=0;
+async function boot(){const my=++bootN;
   try{S=await call('/api/hello',{vid,pv})}catch(e){S=null;$('#seen').textContent='';hint(e.message);pick([['再試一次',()=>{clearPick();boot()}]]);return}
   INTRO=S.intro||INTRO;TALES=S.tales||TALES;UI={...UI,...S.ui};if(!S.hatched)$('#ttl').textContent=UI.title;SEC={...SEC,...S.secret};if(!pv&&!DM){const d=LS.get('days',[]);if(!d.includes(today()))LS.set('days',d.concat(today()).slice(-40))}if(found.size>=FIND.length)dragon(1);SOUND.mood(S.hatched&&LS.get('born',0)?5:Math.min(4,S.stage));done=new Set(S.done||[]);paintActs();$('#seen').textContent=S.visitors>1?`今天有 ${S.visitors.toLocaleString()} 個人來看過他們`:'你是今天第一個來看他們的人';$('#write').hidden=!S.cardsOpen;
-  getCards(0).catch(()=>paintLine());
+  getCards(0).catch(()=>paintLine());await entered;if(my!==bootN)return;
   if(S.hatched){if(LS.get('born',0)&&!pv&&!DM){born();idle()}else hatchShow();return}
   if(!LS.get('met',0)){LS.set('met',1);LS.set('day',today());say(INTRO.concat(S.skit),idle)}
   else if(LS.get('day','')!==today()||pv||DM){LS.set('day',today());say(S.skit,idle)}else idle()}
+/* 分頁一直開著，跨過半夜或隔天切回來時，換成新的一天 */
+let curDay=today();function newDay(){if(document.hidden||today()===curDay||pv||DM)return;if(!S||!free()||[...document.querySelectorAll('.sheet')].some(x=>!x.hidden))return;curDay=today();boot()}
+document.addEventListener('visibilitychange',()=>setTimeout(newDay,400));addEventListener('pageshow',()=>setTimeout(newDay,400));setInterval(newDay,30000);
 if(DM)DM.restart=()=>{for(const s of document.querySelectorAll('.sheet'))s.hidden=true;clearInterval(tm);tm=0;Q=[];cb=null;talking=false;cheer=null;P=null;busy=false;mode='';opt=null;turn.clear();S=null;ask(false);clearPick();ring();$('#acts').hidden=false;$('#ttl').textContent=UI.title;$('#flash').classList.remove('on');
   eggs.forEach((e,i)=>{e.el.innerHTML='';e.body=lay(e.el,'egg'+i);e.glw=lay(e.el,'glw'+i,0);e.cra=lay(e.el,'cra'+i,0);e.crb=lay(e.el,'crb'+i,0);e.lit=0;e.h.setAttribute('aria-label',NAME[i])});boot()};
 paintLine();requestAnimationFrame(frame);boot();
