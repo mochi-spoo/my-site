@@ -110,6 +110,11 @@ fieldset{border:0;margin:0 0 16px;padding:0 4px}legend{display:block;padding:0;m
 #bn{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin:8px -4px 0;padding:10px 8px max(22px,env(safe-area-inset-bottom));position:sticky;bottom:0;background:#2a1d38;z-index:1}#sBook .in{padding-bottom:0}#bn .btn{padding:4px 2px}
 .tc{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:12px;margin:14px 2px 0}.tc button{position:relative;border:0;background:#efe0bb;box-shadow:0 0 0 3px #b79a6a;min-height:52px;padding:4px 0;line-height:1.2;font-size:20px;color:#4d3820}.tc small{display:block;font-size:16px;color:#7a5c36}.tc .nw{background:#fff6dc;box-shadow:0 0 0 3px #c8541c}.tc .nw::after{content:"";position:absolute;right:-6px;top:-6px;width:12px;height:12px;background:#e8622a;box-shadow:0 0 0 2px var(--dk)}.tc [aria-current]{background:#ffc65c}
 .th{margin:10px 0 0;font-size:16px;line-height:1.5;color:#7a5c36}
+/* 把日記做成圖片（從後台打開） */
+#dg{position:fixed;inset:0;z-index:30;background:#1b1226;display:flex;flex-direction:column;align-items:center;gap:12px;padding:max(12px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));overflow:auto}#dg>*{width:100%;max-width:560px;margin:0;flex:none}
+#dgT{font-size:16px;line-height:1.45;color:var(--mute);text-align:center}#dgT.w{color:#ffc65c}
+#dgI{flex:1 1 200px!important;min-height:200px;display:flex;gap:12px;justify-content:center;align-items:center}#dgI img{display:block;min-width:0;max-width:100%;max-height:100%;object-fit:contain;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+#dgB{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:14px;padding:0 4px}#dgB .btn{padding:4px 2px}
 .empty{color:var(--mute);padding:26px 0;text-align:center}
 @media(max-height:700px){body{font-size:18px}#box{min-height:78px;padding:11px 12px 7px}#txt{min-height:54px}#acts button{min-height:62px;padding:4px 0}#acts canvas{width:24px;height:24px}#ui{gap:12px;padding-bottom:max(10px,env(safe-area-inset-bottom))}}
 @media(orientation:landscape) and (max-height:560px){:root{--sw:min(50vw,calc(100dvh*.86))}#app{--st:var(--sw)}#view{left:0;transform:none}#top{left:0;transform:none}#ui{left:auto;right:0;transform:none;width:calc(100vw - var(--sw));bottom:6px}#toast{left:calc(var(--sw)/2)}#door{left:0;width:100%;transform:none}#dt{gap:10px}#dt p{margin:0}#enter{min-height:44px}}
@@ -153,6 +158,8 @@ fieldset{border:0;margin:0 0 16px;padding:0 4px}legend{display:block;padding:0;m
 <div class="sheet" id="sWall" hidden role="dialog" aria-modal="true" aria-label="大家的卡片"><div class="in"><div class="hd"><h2 id="wallT">寫給龍蛋的小卡片</h2><button type="button" class="x" aria-label="關閉">×</button></div><div id="wall"></div><p class="empty" id="wallE" hidden></p><button class="btn" id="wallM" hidden>看更早的卡片</button></div></div>
 
 <div class="sheet" id="sBook" hidden role="dialog" aria-modal="true" aria-label="育蛋日記"><div class="in"><div class="hd"><h2>育蛋日記</h2><button type="button" class="x" aria-label="關閉">×</button></div><div id="bk" aria-live="polite"></div><div id="bn"><button class="btn" id="bP">◀ 前一頁</button><button class="btn" id="bT">目錄</button><button class="btn" id="bN">後一頁 ▶</button></div></div></div>
+
+<div id="dg" hidden role="dialog" aria-modal="true" aria-label="日記圖片"><div class="hd"><h2>日記圖片</h2><button type="button" class="x" id="dgX" aria-label="關閉">×</button></div><p id="dgT" aria-live="polite"></p><div id="dgI"></div><div id="dgB"><button class="btn" id="dgP">◀ 前一天</button><button class="btn go" id="dgS">存成圖片</button><button class="btn" id="dgN">後一天 ▶</button></div></div>
 
 <script>
 {
@@ -458,6 +465,39 @@ async function openBook(){open($('#sBook'));toc=false;const k=$('#bk');if(BK.len
 $('#bP').onclick=()=>turnPage(-1);$('#bN').onclick=()=>turnPage(1);$('#bT').onclick=()=>{toc=!toc;paintBook(toc?1:-1)};
 $('#sBook').addEventListener('keydown',e=>{if(e.key==='ArrowLeft')turnPage(-1);if(e.key==='ArrowRight')turnPage(1)});
 {let x0=null,y0=0;const k=$('#bk');k.addEventListener('touchstart',e=>{x0=e.touches.length===1?e.touches[0].clientX:null;y0=e.touches[0].clientY},{passive:true});k.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.6)turnPage(dx<0?1:-1)},{passive:true})}
+/* 日記圖片：直式 1080×1350。內容和翻日記一樣，只拿得到今天為止的 */
+const CARD=/[#&]card\b/.test(location.hash);let GL=[],gi=0,gN=0,gF=[];
+const pic=n=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=IMG[n]});
+/* 斷行：英數字不拆開，標點不放在行首 */
+function wrap(g,t,w,x0){const out=[];let l='',x=x0;for(const k of t.match(/[\x21-\x7e]+|\s|\P{ASCII}[\p{M}\u200d\ufe0f]*/gu)||[]){for(const c of g.measureText(k).width>w?[...k]:[k]){const n=g.measureText(c).width;if(x+n>w&&l){const q=/^[，。、！？；：）」』…～]$/.test(c);if(!(q&&x+n<=w+44)){const a=[...l],y=q&&a.length>1?a.pop():'';out.push(a.join(''));l=y;x=y?g.measureText(y).width:0;if(c===' ')continue}}l+=c;x+=n}}out.push(l);return out}
+async function drawDay(p){const fs='44px Cubic11',all=[...p.l.map(x=>x.join('')),p.note?p.note.join(''):'','育蛋日記第天0123456789諾雅凜夜'].join('');await Promise.all([document.fonts.load(fs,all),document.fonts.load('66px Cubic11',all)]).catch(()=>{});
+  const names=['bg','flame','nest','front'];for(const i of[0,1])names.push(...(p.st===5?['sb'+i,'bb'+i,'sh'+i]:['egg'+i,...(p.st>0?['glw'+i]:[]),...(p.st>3?['cra'+i]:[])]));const im={};await Promise.all(names.map(async n=>im[n]=await pic(n)));
+  const m=document.createElement('canvas').getContext('2d');m.font=fs;const LW=874,LH=66,GAP=14,tag=w=>w==='n'?'諾雅':w==='r'?'凜夜':w,tw=w=>w?m.measureText(tag(w)).width+40:0;
+  const para=([w,t])=>({w,rows:wrap(m,t,LW,tw(w))}),P=p.l.map(para),N=p.note?para(p.note):null,ht=q=>q.rows.length*LH+GAP,nh=N?ht(N)+26:0,sum=P.reduce((a,q)=>a+ht(q),0),top=pw=>pw?306+pw*2/3+62:306,END=1206;
+  let pw=[760,680,600,520,440].find(v=>top(v)+sum+nh<=END),pages=[];
+  if(pw)pages=[P];else{pw=520;let y=top(pw),c=[];P.forEach((q,i)=>{const need=ht(q)+(i===P.length-1?nh:0);if(y+need>END&&c.length){pages.push(c);c=[];y=top(0)}c.push(q);y+=ht(q)});pages.push(c)}
+  return Promise.all(pages.map((c,pi)=>{const cv=document.createElement('canvas');cv.width=1080;cv.height=1350;const g=cv.getContext('2d');g.imageSmoothingEnabled=false;g.textBaseline='middle';const B=(x,y,w,h,k)=>{g.fillStyle=k;g.fillRect(x,y,w,h)},X=(t,x,y,k,f,a)=>{g.font=f||fs;g.fillStyle=k;g.textAlign=a||'left';g.fillText(t,x,y)};
+    const put1=(q,y,k)=>{if(q.w){const w=tw(q.w)-16;B(106,y+5,w,56,q.w==='n'?'#ffb387':q.w==='r'?'#d3b8ff':'#d9c39a');X(tag(q.w),118,y+LH/2,'#2a1808')}q.rows.forEach((r,i)=>X(r,106+(i?0:tw(q.w)),y+i*LH+LH/2,k));return y+ht(q)};
+    B(0,0,1080,1350,'#2a1d38');X('育蛋日記',56,76,'#ffc65c','66px Cubic11');X('今天也來看看蛋',1024,80,'#cdbbd8',fs,'right');
+    B(48,136,984,1108,'#160d1e');B(56,144,968,1092,'#f7edd2');B(56,144,20,1092,'#c9875a');B(76,144,8,1092,'#8a4f33');B(1016,144,8,1092,'#dcc79c');B(84,1228,940,8,'#dcc79c');
+    X(p.st===5?'破殼的那一天':`第 ${p.n} 天`,106,214,'#4d3820','66px Cubic11');X(md(p.d)+(pages.length>1?`　${pi+1}／${pages.length}`:''),980,220,'#7a5c36',fs,'right');B(106,262,874,5,'#b79a6a');
+    let y=306;if(!pi){const h=Math.round(pw*2/3),x=Math.round(543-pw/2);B(x-20,y-8,pw+40,h+40,'#160d1e');B(x-12,y,pw+24,h+24,'#fffaf0');g.save();g.beginPath();g.rect(x,y+12,pw,h);g.clip();const sw=pw*1.613,sx=x-.306*pw,sy=y+12-1.56*h,sh=sw*1.5,D=(n,o=1)=>{const b=BOX[n];g.globalAlpha=o;g.drawImage(im[n],sx+b[0]*sw,sy+b[1]*sh,b[2]*sw,b[3]*sh);g.globalAlpha=1};
+      g.drawImage(im.bg,sx,sy,sw,sh);{const b=BOX.flame,f=im.flame;g.drawImage(f,0,0,f.naturalWidth/4,f.naturalHeight,sx+b[0]*sw,sy+b[1]*sh,b[2]*sw,b[3]*sh)}D('nest');for(const i of[0,1])if(p.st===5)for(const n of['sb','bb','sh'])D(n+i);else{D('egg'+i);if(p.st>0)D('glw'+i,[0,.6,.6,.8,.9][p.st]);if(p.st>3)D('cra'+i)}D('front');g.restore();y=top(pw)}
+    for(const q of c)y=put1(q,y,'#4d3820');
+    if(N&&pi===pages.length-1){const ny=END+GAP-ht(N);for(let x=106;x<980;x+=24)B(x,ny-18,14,5,'#b79a6a');put1(N,ny,'#7a4a2a')}
+    X('obsidianfirelight.com/dragon-eggs',540,1298,'#ffc65c',fs,'center');
+    return new Promise(r=>cv.toBlob(b=>r(new File([b],`育蛋日記-第${p.n}天${pages.length>1?'-'+(pi+1):''}.png`,{type:'image/png'})),'image/png'))}))}
+async function paintCard(){const k=++gN,p=GL[gi],I=$('#dgI'),T=$('#dgT');gF=[];$('#dgS').disabled=true;$('#dgP').disabled=!p||gi<=0;$('#dgN').disabled=!p||gi>=GL.length-1;T.className='';
+  if(!p){I.replaceChildren();T.textContent='日記還沒有第一頁，等開放那天就有了。想先看效果，可以從後台「看某一天的樣子」選一天做圖';return}
+  T.textContent='正在畫…';try{const f=await drawDay(p);if(k!==gN)return;for(const i of I.children)URL.revokeObjectURL(i.src);gF=f;I.replaceChildren(...f.map((x,n)=>{const i=new Image();i.alt=`第 ${p.n} 天的日記圖片${f.length>1?'，第 '+(n+1)+' 張':''}`;i.src=URL.createObjectURL(x);if(f.length>1)i.style.maxWidth='calc(50% - 6px)';return i}));$('#dgS').disabled=false;
+    const early=!DM&&p.d>today();T.className=early?'w':'';T.textContent=early?`這是 ${md(p.d)} 的圖，還沒到那一天，先不要發出去`:f.length>1?`這天的內容比較長，分成 ${f.length} 張，會一起存`:'也可以直接按住圖片儲存'}catch(e){if(k===gN){I.replaceChildren();T.textContent='圖片沒有畫成功，請再按一次前後頁試試'}}}
+async function openCard(){$('#dg').hidden=false;if(CARD)$('#app').hidden=true;GL=[];gi=0;gN++;$('#dgI').replaceChildren();for(const i of['#dgP','#dgS','#dgN'])$(i).disabled=true;$('#dgT').textContent='正在拿日記…';try{const d=await call('/api/diary',{pv});GL=Array.isArray(d.list)?d.list:[];gi=Math.max(0,GL.length-1);paintCard()}catch(e){$('#dgT').textContent=e.message}}
+const goCard=n=>{if(!GL[gi+n])return;gi+=n;paintCard()};
+$('#dgP').onclick=()=>goCard(-1);$('#dgN').onclick=()=>goCard(1);
+$('#dgX').onclick=()=>{if(!CARD){$('#dg').hidden=true;return}history.replaceState(null,'',location.pathname+location.search);location.reload()};
+$('#dgS').onclick=async()=>{const f=gF;if(!f.length)return;/* 手機用分享選單存進相簿，電腦直接下載 */
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:f})){try{await navigator.share({files:f});return}catch(e){if(e.name==='AbortError')return}}
+  for(const x of f){const a=document.createElement('a'),u=URL.createObjectURL(x);a.href=u;a.download=x.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),20000);await new Promise(r=>setTimeout(r,350))}};
 const F=$('#form');let W=null;
 const upd=()=>{$('#paper').className=F.elements.style.value;$('#left').textContent=`還可以寫 ${120-[...F.elements.body.value].length} 個字`;LS.set('draft',{b:F.elements.body.value,n:F.elements.name.value,e:F.elements.egg.value,s:F.elements.style.value})};
 F.addEventListener('input',upd);{const d=LS.get('draft',null);if(d){F.elements.body.value=d.b||'';F.elements.name.value=d.n||'';if(d.e)F.elements.egg.value=d.e;if(d.s)F.elements.style.value=d.s}upd()}
@@ -493,8 +533,8 @@ async function boot(){const my=++bootN;
 /* 分頁一直開著，跨過半夜或隔天切回來時，換成新的一天 */
 function newDay(){if(document.hidden||today()===curDay||pv||DM||hatching)return;if(!calm())return;if(++tryN>12){curDay=today();tryN=0;return}again0()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&P&&P.m==='touch')stopP();setTimeout(newDay,400)});addEventListener('pageshow',()=>setTimeout(newDay,400));setInterval(newDay,30000);
-if(DM)DM.restart=()=>{BK=[];for(const s of document.querySelectorAll('.sheet'))s.hidden=true;clearInterval(tm);tm=0;Q=[];cb=null;talking=false;cheer=null;hatching=false;P=null;busy=false;mode='';opt=null;turn.clear();S=null;ask(false);clearPick();ring();$('#acts').hidden=false;$('#ttl').textContent=UI.title;$('#flash').classList.remove('on');
+if(DM)DM.card=openCard;if(DM)DM.restart=()=>{BK=[];for(const s of document.querySelectorAll('.sheet'))s.hidden=true;clearInterval(tm);tm=0;Q=[];cb=null;talking=false;cheer=null;hatching=false;P=null;busy=false;mode='';opt=null;turn.clear();S=null;ask(false);clearPick();ring();$('#acts').hidden=false;$('#ttl').textContent=UI.title;$('#flash').classList.remove('on');
   eggs.forEach((e,i)=>{e.el.innerHTML='';e.body=lay(e.el,'egg'+i);e.glw=lay(e.el,'glw'+i,0);e.cra=lay(e.el,'cra'+i,0);e.crb=lay(e.el,'crb'+i,0);e.lit=0;e.h.setAttribute('aria-label',NAME[i])});boot()};
-paintLine();requestAnimationFrame(frame);boot();
+paintLine();requestAnimationFrame(frame);CARD?openCard():boot();
 }
 </script></body></html>
